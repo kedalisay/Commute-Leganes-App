@@ -315,6 +315,35 @@ const buildRouteChain = (routeSequence, fromPoint, toPoint, getTransfer) => {
   }
 }
 
+const buildWalkingRoute = (fromPoint, toPoint) => {
+  const path = pathfinder.findPath(fromPoint, toPoint)
+  if (!path) return null
+  const geojsonPath = pathToGeoJSONSafe(path)
+  if (!geojsonPath) return null
+  const distance = path.weight
+  return {
+    id: 'route-walking',
+    name: 'Walking',
+    public: false,
+    total_distance: distance.toPrecision(2),
+    total_duration: Math.round(distance / 5 * 60),
+    total_transfers: 0,
+    fare: 0,
+    mode: 'walk',
+    layers: {
+      pathToHopOn: geojsonPath,
+      startPoint: { type: 'Feature', properties: {}, geometry: fromPoint.geometry },
+      endPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      hopOnPoint: { type: 'Feature', properties: {}, geometry: fromPoint.geometry },
+      hopOffPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      terminalPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      commutePath: geojsonPath,
+      pathToDropoff: geojsonPath,
+      publicRoute: null,
+    },
+  }
+}
+
 const findRoutes = (fromLocation, toLocation) => {
   const fromCoords = getCoordinates(fromLocation)
   const toCoords = getCoordinates(toLocation)
@@ -370,6 +399,12 @@ const findRoutes = (fromLocation, toLocation) => {
       name: `Route ${index + 1} from ${fromBarangay} to ${toBarangay}`,
     }
   }).filter(Boolean)
+
+  const walkingRoute = buildWalkingRoute(
+    { type: 'Point', geometry: { type: 'Point', coordinates: fromVertexCoords } },
+    { type: 'Point', geometry: { type: 'Point', coordinates: toVertexCoords } },
+  )
+  if (walkingRoute) directRoutes.push(walkingRoute)
 
   return [...directRoutes, ...transferRoutes].sort((a, b) => a.total_duration - b.total_duration)
 }

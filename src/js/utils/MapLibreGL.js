@@ -179,32 +179,34 @@ const addRouteLayers = (map, routeId, layers) => {
     },
   })
 
-  map.addLayer({
-    id: layerIds.commutePath,
-    type: 'line',
-    source: sourceIds.commutePath,
-    layout: {
-      'line-join': 'round',
-      'line-cap': 'round',
-    },
-    paint: {
-      'line-color': [
-        'coalesce',
-        ['get', 'stroke'],
-        layers.publicRoute.properties.stroke,
-      ],
-      'line-width': [
-        'coalesce',
-        ['get', 'strokeWidth'],
-        layers.publicRoute.properties['stroke-width'],
-      ],
-      'line-opacity': [
-        'coalesce',
-        ['get', 'strokeOpacity'],
-        layers.publicRoute.properties['stroke-opacity'],
-      ],
-    },
-  })
+  if (layers.publicRoute) {
+    map.addLayer({
+      id: layerIds.commutePath,
+      type: 'line',
+      source: sourceIds.commutePath,
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': [
+          'coalesce',
+          ['get', 'stroke'],
+          layers.publicRoute.properties.stroke,
+        ],
+        'line-width': [
+          'coalesce',
+          ['get', 'strokeWidth'],
+          layers.publicRoute.properties['stroke-width'],
+        ],
+        'line-opacity': [
+          'coalesce',
+          ['get', 'strokeOpacity'],
+          layers.publicRoute.properties['stroke-opacity'],
+        ],
+      },
+    })
+  }
 
   map.addLayer({
     id: layerIds.startPoint,
@@ -214,18 +216,6 @@ const addRouteLayers = (map, routeId, layers) => {
       'circle-color': '#ffffff',
       'circle-radius': 6,
       'circle-stroke-color': '#0b38a8',
-      'circle-stroke-width': 4,
-    }
-  })
-
-  map.addLayer({
-    id: layerIds.endPoint,
-    type: 'circle',
-    source: sourceIds.endPoint,
-    paint: {
-      'circle-color': '#D50A0A',
-      'circle-radius': 6,
-      'circle-stroke-color': '#D50A0A',
       'circle-stroke-width': 4,
     }
   })
@@ -281,6 +271,18 @@ const addRouteLayers = (map, routeId, layers) => {
       'circle-radius': 6,
       'circle-stroke-color': '#ffffff',
       'circle-stroke-width': 2,
+    }
+  })
+
+  map.addLayer({
+    id: layerIds.endPoint,
+    type: 'circle',
+    source: sourceIds.endPoint,
+    paint: {
+      'circle-color': '#D50A0A',
+      'circle-radius': 6,
+      'circle-stroke-color': '#D50A0A',
+      'circle-stroke-width': 4,
     }
   })
 

@@ -80,42 +80,53 @@ const RouteVisualization = ({ route, selected }) => {
   }
 
   const walkingToHopOn = getWeight(layers.pathToHopOn)
-  const commute = getWeight(layers.commutePath)
   const walkingFromDropoff = getWeight(layers.pathToDropoff)
-  const total = walkingToHopOn + commute + walkingFromDropoff || 1
+  let total = walkingToHopOn + walkingFromDropoff || 1
   const track = { x: 12, y: 12, width: 350, height: 4 }
   const trackCenterY = track.y + track.height / 2
-  const hopOnX = track.x + track.width * (walkingToHopOn / total)
-  const hopOffX = track.x + track.width * ((walkingToHopOn + commute) / total)
+  let hopOnX = null
+  let hopOffX = null
   const commuteMode = route.mode
   const commuteColor = layers.publicRoute?.properties?.stroke || HOP_COLOR
 
-  const segments = [
-    {
+  if (commuteMode !== 'walk' && layers.commutePath) {
+    const commute = getWeight(layers.commutePath)
+    total += commute
+    hopOnX = track.x + track.width * (walkingToHopOn / total)
+    hopOffX = track.x + track.width * ((walkingToHopOn + commute) / total)
+  }
+
+  const segments = 
+    commuteMode !== 'walk' && layers.commutePath 
+    ? [{
       label: 'Walk',
       mode: 'walk',
       start: track.x,
       end: hopOnX,
       color: START_COLOR,
       dashed: true,
-    },
-    {
+    }, {
       label: commuteMode,
       mode: commuteMode,
       start: hopOnX,
       end: hopOffX,
       color: commuteColor,
       dashed: false,
-    },
-    {
+    }, {
       label: 'Walk',
       mode: 'walk',
       start: hopOffX,
       end: track.x + track.width,
       color: START_COLOR,
       dashed: true,
-    },
-  ]
+    }] : [{
+      label: 'Walk',
+      mode: 'walk',
+      start: track.x,
+      end: track.x + track.width,
+      color: START_COLOR,
+      dashed: true,
+    }]
 
   return html`
     <div class="relative mt-8 w-full max-w-[350px] h-[25px] ${!selected ? 'opacity-50' : ''}" aria-label="Route visualization">
@@ -145,8 +156,8 @@ const RouteVisualization = ({ route, selected }) => {
           />
         `)}
         <circle cx=${track.x} cy=${trackCenterY} r="8" fill="#ffffff" stroke=${START_COLOR} stroke-width="3" />
-        <circle cx=${hopOnX} cy=${trackCenterY} r="6" fill=${HOP_COLOR} stroke="white" stroke-width="2" />
-        <circle cx=${hopOffX} cy=${trackCenterY} r="6" fill=${HOP_COLOR} stroke="white" stroke-width="2" />
+        <circle cx=${commuteMode !== 'walk' ? hopOnX : track.x} cy=${trackCenterY} r="6" fill=${HOP_COLOR} stroke="white" stroke-width="2" />
+        <circle cx=${commuteMode !== 'walk' ? hopOffX : track.x + track.width} cy=${trackCenterY} r="6" fill=${HOP_COLOR} stroke="white" stroke-width="2" />
         <circle cx=${track.x + track.width} cy=${trackCenterY} r="8" fill=${END_COLOR} stroke=${END_COLOR} stroke-width="3" />
       </svg>
     </div>
