@@ -331,12 +331,21 @@ const App = () => {
   const closeDrawer = () => setIsDrawerOpen(false)
   
   const [drawerMode, setDrawerMode] = useState('default') 
-  const setDrawerToSettings = () => setDrawerMode('settings')
-  const setDrawerToLocations = () => setDrawerMode('locations')
-  const setDrawerToLocationActions = () => setDrawerMode('locations-action')
-  const setDrawerToRoutes = () => setDrawerMode('routes')
-  const setDrawerToPublicRoutes = () => setDrawerMode('routes-public')
-  const setDrawerToDefault = () => setDrawerMode('default')
+  const drawerModeRef = useRef(drawerMode)
+  const setDrawerModeAndRef = (mode) => {
+    drawerModeRef.current = mode
+    setDrawerMode(mode)
+  }
+  const setDrawerToSettings = () => setDrawerModeAndRef('settings')
+  const setDrawerToLocations = () => setDrawerModeAndRef('locations')
+  const setDrawerToLocationActions = () => setDrawerModeAndRef('locations-action')
+  const setDrawerToRoutes = () => setDrawerModeAndRef('routes')
+  const setDrawerToPublicRoutes = () => setDrawerModeAndRef('routes-public')
+  const setDrawerToDefault = () => setDrawerModeAndRef('default')
+  const routeResultsAvailableRef = useRef(false)
+  const shouldShowRouteResults = () => (
+    !['settings', 'routes-public', 'locations', 'locations-action'].includes(drawerModeRef.current)
+  )
 
   // Settings state management
   const [savedSettings, setSavedSettings] = useState(() => ({
@@ -366,15 +375,18 @@ const App = () => {
   }
 
   const showSettings = () => {
-    PUBLIC_ROUTES.features.forEach((feature) => {
-      MAP.setLayoutProperty(`public-route-${feature.properties['route-name']}`, 'visibility', 'none')
-    })
-
+    setPublicRoutesVisibility(false)
     closeDrawer()
     setDraftSettings(savedSettings)
     setDrawerToSettings()
   }
   const hideSettings = () => {
+    if (routeResultsAvailableRef.current) {
+      setDrawerToRoutes()
+      openDrawer()
+      return
+    }
+
     setDrawerToDefault()
     closeDrawer()
   }
@@ -391,6 +403,7 @@ const App = () => {
 
   // Routes state management
   const [routes, setRoutes] = useState([])
+  const [publicRouteCards, setPublicRouteCards] = useState([])
   const [selectedRouteId, setSelectedRouteId] = useState(null)
   const [isFindingRoutes, setIsFindingRoutes] = useState(false)
   const routesRef = useRef([])
@@ -414,6 +427,21 @@ const App = () => {
     setSelectedRouteId(routeId)
   }
 
+  const setPublicRoutesVisibility = (visible) => {
+    const visibility = visible ? 'visible' : 'none'
+
+    PUBLIC_ROUTES.features.forEach((feature) => {
+      const routeName = feature.properties['route-name']
+      MAP.setLayoutProperty(`public-route-${routeName}`, 'visibility', visibility)
+      MAP.setLayoutProperty(`public-route-label-${routeName}`, 'visibility', visibility)
+    })
+
+    STATIC_TERMINALS.features.forEach((terminal) => {
+      const terminalName = terminal.name.trim().toLowerCase().replace(/\s+/g, '-')
+      MAP.setLayoutProperty(`terminal-${terminalName}`, 'visibility', visibility)
+    })
+  }
+
   const showPublicRoutes = () => {
     const routeData = []
 
@@ -427,12 +455,6 @@ const App = () => {
       const routeModeOfTransport = feature.properties['mode-of-transport'].split(',').map(mode => mode.trim())
       const routePoints = feature.properties['route-points'].split(',').map(point => point.trim())
 
-      const isPublicRouteVisible = MAP.getLayoutProperty(`public-route-${routeName}`, 'visibility') === 'visible'
-      const isPublicRouteLabelVisible = MAP.getLayoutProperty(`public-route-label-${routeName}`, 'visibility') === 'visible'
-
-      MAP.setLayoutProperty(`public-route-${routeName}`, 'visibility', isPublicRouteVisible ? 'none' : 'visible')
-      MAP.setLayoutProperty(`public-route-label-${routeName}`, 'visibility', isPublicRouteLabelVisible ? 'none' : 'visible')
-
       routeData.push({
         name: routeName,
         public: isPublic,
@@ -445,32 +467,21 @@ const App = () => {
       })
     });
 
-    STATIC_TERMINALS.features.forEach((terminal) => {
-      const terminalName = terminal.name.trim().toLowerCase().replace(/\s+/g, '-')
-      const isVisible = MAP.getLayoutProperty(`terminal-${terminalName}`, 'visibility') === 'visible'
-
-      MAP.setLayoutProperty(`terminal-${terminalName}`, 'visibility', isVisible ? 'none' : 'visible')
-    });
-
-    setRoutes(routeData)
+    setPublicRoutesVisibility(true)
+    setPublicRouteCards(routeData)
     setDrawerToPublicRoutes()
     openDrawer()
   }
 
   const hidePublicRoutes = () => {
-    PUBLIC_ROUTES.features.forEach((feature) => {
-      const routeName = feature.properties['route-name']
-      MAP.setLayoutProperty(`public-route-${routeName}`, 'visibility', 'none')
-      MAP.setLayoutProperty(`public-route-label-${routeName}`, 'visibility', 'none')
-    });
+    setPublicRoutesVisibility(false)
+    if (routeResultsAvailableRef.current) {
+      setDrawerToRoutes()
+      openDrawer()
+      return
+    }
 
-    STATIC_TERMINALS.features.forEach((terminal) => {
-      const terminalName = terminal.name.trim().toLowerCase().replace(/\s+/g, '-')
-      MAP.setLayoutProperty(`terminal-${terminalName}`, 'visibility', 'none')
-    });
-
-    setRoutes([])
-    setSelectedRouteId(null)
+    setDrawerToDefault()
     closeDrawer()
   }
 
@@ -488,16 +499,20 @@ const App = () => {
         console.error('Unable to build route chain:', error)
         setRoutes([])
         setSelectedRouteId(null)
-        setDrawerToRoutes()
-        openDrawer()
+        if (shouldShowRouteResults()) {
+          setDrawerToRoutes()
+          openDrawer()
+        }
         return
       }
 
       if (routeResults.length === 0) {
         setRoutes([])
         setSelectedRouteId(null)
-        setDrawerToRoutes()
-        openDrawer()
+        if (shouldShowRouteResults()) {
+          setDrawerToRoutes()
+          openDrawer()
+        }
         return
       }
 
@@ -513,16 +528,20 @@ const App = () => {
 
       setRoutes(nextRoutes)
       setSelectedRouteId(firstRoute.id)
-      setDrawerToRoutes()
-      openDrawer()
+      if (shouldShowRouteResults()) {
+        setDrawerToRoutes()
+        openDrawer()
+      }
     }
 
     worker.onerror = (event) => {
       console.error('Route worker failed:', event.message)
       setIsFindingRoutes(false)
       setRoutes([])
-      setDrawerToRoutes()
-      openDrawer()
+      if (shouldShowRouteResults()) {
+        setDrawerToRoutes()
+        openDrawer()
+      }
     }
 
     return () => {
@@ -534,6 +553,7 @@ const App = () => {
   const findRoute = () => {
     removeRouteLayers(MAP, 'route')
     setSelectedRouteId(null)
+    routeResultsAvailableRef.current = false
 
     if (!fromMarker || !toMarker || fromLocation === '' || toLocation === '') {
       setRoutes([])
@@ -541,6 +561,7 @@ const App = () => {
       return
     }
 
+    routeResultsAvailableRef.current = true
     setRoutes([])
     setIsFindingRoutes(true)
     setDrawerToRoutes()
@@ -759,7 +780,7 @@ const App = () => {
         ${drawerMode === 'locations-action' 
           ? html`<${ActionButtons} buttons=${locationActions} direction="column" />` 
           : null}
-        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`<${RouteCardList} map=${MAP} routes=${routes} selectedRouteId=${selectedRouteId} onRouteSelect=${selectRoute} language=${draftSettings.language} />` : null}
+        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`<${RouteCardList} map=${MAP} routes=${drawerMode === 'routes-public' ? publicRouteCards : routes} selectedRouteId=${selectedRouteId} onRouteSelect=${selectRoute} language=${draftSettings.language} />` : null}
       </${Drawer}>
     </main>
   `
