@@ -21,7 +21,7 @@ const ChooseOnMapButton = ({onClick, language = 'English', foregroundFill = 'var
           </g>
         </g>
       </svg>
-      <p class="text-xl font-bold font-display text-left">${label}</p>
+      <p class="text-lg sm:text-xl font-bold font-display text-left">${label}</p>
     </button>
     <hr class="border border-(--border-default)" />
   `
