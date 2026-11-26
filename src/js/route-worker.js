@@ -109,6 +109,14 @@ const getRouteFare = (route, distance) => {
   return { amount: fare.amount, mode: fare.mode }
 }
 
+const getTotalDistance = (walkingDistance, commuteDistance = 0) => (
+  (walkingDistance + commuteDistance).toPrecision(2)
+)
+
+const getTotalDuration = (walkingDistance, commuteDistance = 0) => (
+  Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60)
+)
+
 const buildRoute = (routeId, routeName, fromPoint, toPoint, route, terminal, terminalIsHopOn) => {
   const terminalCoordinates = terminal?.geometry?.coordinates
   if (!Array.isArray(terminalCoordinates)) return null
@@ -133,8 +141,8 @@ const buildRoute = (routeId, routeName, fromPoint, toPoint, route, terminal, ter
     id: routeId,
     name: routeName,
     public: false,
-    total_distance: (walkingDistance + commuteDistance).toPrecision(2),
-    total_duration: Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60),
+    total_distance: getTotalDistance(walkingDistance, commuteDistance),
+    total_duration: getTotalDuration(walkingDistance, commuteDistance),
     total_transfers: 0,
     fare: fare.amount,
     mode: fare.mode,
@@ -278,8 +286,8 @@ const buildRouteChain = (routeSequence, fromPoint, toPoint, getTransfer) => {
     id: '',
     name: '',
     public: false,
-    total_distance: (walkingDistance + commuteDistance).toPrecision(2),
-    total_duration: Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60),
+    total_distance: getTotalDistance(walkingDistance, commuteDistance),
+    total_duration: getTotalDuration(walkingDistance, commuteDistance),
     total_transfers: routeSequence.length - 1,
     fare,
     mode: modes.join(', '),
@@ -317,8 +325,8 @@ const buildWalkingRoute = (fromPoint, toPoint) => {
     id: 'route-walking',
     name: 'Walking',
     public: false,
-    total_distance: distance.toPrecision(2),
-    total_duration: Math.round(distance / 5 * 60),
+    total_distance: getTotalDistance(distance),
+    total_duration: getTotalDuration(distance),
     total_transfers: 0,
     fare: 0,
     mode: 'walk',
