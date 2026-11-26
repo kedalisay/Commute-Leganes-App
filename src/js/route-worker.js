@@ -358,7 +358,6 @@ const findRoutes = (fromLocation, toLocation) => {
   const toVertexCoords = getVertexCoordinates(closestToVertex)
   const routeFromBarangay = getRouteForBarangay(fromBarangay, publicRoutes)
   const routeToBarangay = getRouteForBarangay(toBarangay, publicRoutes)
-  if (routeFromBarangay.length === 0 && routeToBarangay.length === 0) return []
 
   const originRoutes = routeFromBarangay.flatMap((route) => getTerminalPoints(route, terminals).map((terminal) => ({
     route, terminal, terminalIsHopOn: false,
@@ -367,7 +366,6 @@ const findRoutes = (fromLocation, toLocation) => {
     route, terminal, terminalIsHopOn: true,
   })))
   const routeCandidates = [...originRoutes, ...destinationRoutes]
-  if (routeCandidates.length === 0) return []
 
   const closestTerminals = routeCandidates.flatMap(({ route, terminal, terminalIsHopOn }) => {
     const closestVertex = getClosestVertex(terminal.geometry.coordinates, pathEdges)
