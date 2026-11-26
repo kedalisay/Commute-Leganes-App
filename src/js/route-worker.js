@@ -125,17 +125,9 @@ const buildRoute = (routeId, routeName, fromPoint, toPoint, route, terminal, ter
   const geojsonCommutePath = pathToGeoJSONSafe(commutePath)
   if (!geojsonPathToHopOn || !geojsonPathToDropoff || !geojsonCommutePath) return null
 
-  const fares = Array.isArray(route.properties['route-fare']) ? route.properties['route-fare'] : []
-  let fare = fares.find((candidate) => candidate.type !== 'per succeeding kilometer') || fares[0]
-  if (!fare) return null
+  const fare = getRouteFare(route, commutePath.weight)
   const walkingDistance = hopOn.path.weight + dropoff.path.weight
   const commuteDistance = commutePath.weight
-  const succeedingFare = fares.find((candidate) => candidate.type === 'per succeeding kilometer')
-  if (fare.mode === 'jeepney' && commuteDistance > 4
-    && fare.type === 'first 4 kilometers'
-    && succeedingFare) {
-    fare = { ...fare, amount: fare.amount + Math.ceil(commuteDistance - 4) * succeedingFare.amount }
-  }
 
   return {
     id: routeId,

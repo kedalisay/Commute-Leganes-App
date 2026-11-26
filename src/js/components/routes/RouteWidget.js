@@ -2,6 +2,7 @@ import html from '../../html.js'
 
 import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../utils/MapLibreGL.js'
 import { getTranslation } from '../../i18n.js'
+import { getClosestVertex } from '../../utils/Route.js'
 
 const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
   const t = (key) => getTranslation(language, key)
@@ -15,11 +16,8 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
     }
 
     const coords = [inputCoords[1], inputCoords[0]]
-    const closestVertex = edges.reduce((closest, vertex) => {
-      const distance = Math.hypot(vertex[0] - coords[0], vertex[1] - coords[1])
-      return distance < closest.distance ? { vertex, distance } : closest
-    }, { vertex: null, distance: Infinity })
-
+    const closestVertex = getClosestVertex(coords, edges)
+    
     if (!closestVertex.vertex) {
       console.error('No matching vertex found for coordinates:', coords)
       return false
