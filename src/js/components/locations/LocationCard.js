@@ -1,4 +1,4 @@
-import html from '../html.js'
+import html from '../../html.js'
 
 const LocationCard = ({location, onClick}) => {
   const coordsString = `${location.coords[1]}, ${location.coords[0]}`

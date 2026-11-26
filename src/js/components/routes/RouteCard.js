@@ -1,4 +1,4 @@
-import html from '../html.js'
+import html from '../../html.js'
 import RouteVisualization from './RouteVisualization.js'
 
 const RouteCard = ({route, selected, onClick}) => {

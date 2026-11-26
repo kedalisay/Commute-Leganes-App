@@ -1,7 +1,7 @@
-import html from '../html.js'
+import html from '../../html.js'
 
-import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../utils/MapLibreGL.js'
-import { getTranslation } from '../i18n.js'
+import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../utils/MapLibreGL.js'
+import { getTranslation } from '../../i18n.js'
 
 const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
   const t = (key) => getTranslation(language, key)

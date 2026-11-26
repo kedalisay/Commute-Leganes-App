@@ -1,12 +1,12 @@
-import html from '../html.js'
+import html from '../../html.js'
 
 import UseCurrentLocationButton from './UseCurrentLocationButton.js'
 import ChooseOnMapButton from './ChooseOnMapButton.js'
 import LocationCard from './LocationCard.js'
 
-import { getGeolocation } from '../utils/Geolocation.js'
-import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../utils/MapLibreGL.js'
-import { getTranslation } from '../i18n.js'
+import { getGeolocation } from '../../utils/Geolocation.js'
+import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../utils/MapLibreGL.js'
+import { getTranslation } from '../../i18n.js'
 
 const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarker, stopMarkerCentering, locations, setDrawerToLocationActions, openDrawer, closeDrawer, deviceLocation, setDeviceLocation, isFromLocationFocused, setFromLocation, isToLocationFocused, setToLocation, language }) => {  
   const useCurrentLocation = async () => {

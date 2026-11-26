@@ -1,5 +1,5 @@
-import html from '../html.js'
-import { getTranslation } from '../i18n.js'
+import html from '../../html.js'
+import { getTranslation } from '../../i18n.js'
 
 const UseCurrentLocationButton = ({onClick, language = 'English', foregroundFill = 'var(--text-primary)'}) => {
   const label = getTranslation(language, 'useCurrentLocation')

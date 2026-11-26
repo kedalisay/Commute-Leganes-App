@@ -1,8 +1,8 @@
-import html from '../html.js'
+import html from '../../html.js'
 
 import RouteCard from './RouteCard.js'
-import PublicRouteCard from './PublicRouteCard.js'
-import { getTranslation } from '../i18n.js'
+import PublicRouteCard from '../PublicRouteCard.js'
+import { getTranslation } from '../../i18n.js'
 
 const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language = 'English' }) => {
   const focusRoute = (route) => {

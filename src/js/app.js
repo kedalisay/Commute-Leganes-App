@@ -11,11 +11,11 @@ import Loading from './views/Loading.js'
 import Settings from './views/Settings.js'
 
 import Drawer from './components/Drawer.js'
-import RouteWidget from './components/RouteWidget.js'
+import RouteWidget from './components/routes/RouteWidget.js'
 import ActionButtons from './components/ActionButtons.js'
-import LocationCardList from './components/LocationCardList.js'
-import RouteCardList from './components/RouteCardList.js'
-import RouteLoading from './components/RouteLoading.js'
+import LocationCardList from './components/locations/LocationCardList.js'
+import RouteCardList from './components/routes/RouteCardList.js'
+import RouteLoading from './components/routes/RouteLoading.js'
 
 import { addMapIcons, removeMarkerFromMap, addRouteLayers, removeRouteLayers, setRouteLayerVisibility } from './utils/MapLibreGL.js';
 import { getLanguageCode, getTranslation } from './i18n.js';

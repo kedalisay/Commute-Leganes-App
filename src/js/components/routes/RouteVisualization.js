@@ -1,8 +1,8 @@
-import html from '../html.js'
+import html from '../../html.js'
 
-import Walk from './icons/Walk.js'
-import Tricycle from './icons/Tricycle.js'
-import Jeepney from './icons/Jeepney.js'
+import Walk from '../icons/Walk.js'
+import Tricycle from '../icons/Tricycle.js'
+import Jeepney from '../icons/Jeepney.js'
 
 const START_COLOR = '#0b38a8'
 const END_COLOR = '#d7191c'
