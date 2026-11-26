@@ -17,7 +17,7 @@ import LocationCardList from './components/locations/LocationCardList.js'
 import RouteCardList from './components/routes/RouteCardList.js'
 import RouteLoading from './components/routes/RouteLoading.js'
 
-import { addMapIcons, removeMarkerFromMap, addRouteLayers, removeRouteLayers, setRouteLayerVisibility } from './utils/MapLibreGL.js';
+import { addMapIcons, removeMarkerFromMap, cancelMapLocationSelection, addRouteLayers, removeRouteLayers, setRouteLayerVisibility } from './utils/MapLibreGL.js';
 import { getLanguageCode, getTranslation } from './i18n.js';
 
 setWorkerUrl(new URL(`/src/js/maplibre-gl-worker.mjs?v=${getVersion()}`, import.meta.url).toString());
@@ -296,39 +296,73 @@ const App = () => {
   const [locations, setLocations] = useState([])
 
   const stopMarkerCentering = useRef(null)
+  const pendingMapSelection = useRef(null)
+
+  const cancelPendingMapSelection = () => cancelMapLocationSelection({
+    map: MAP,
+    pendingLocationSelection: pendingMapSelection,
+    stopMarkerCentering,
+    setFromMarker,
+    setToMarker,
+  })
+
+  const cancelLocationSelection = () => {
+    cancelPendingMapSelection()
+    setIsFromLocationFocused(false)
+    setIsToLocationFocused(false)
+
+    if (routeResultsAvailableRef.current) {
+      setDrawerToRoutes()
+      openDrawer()
+      return
+    }
+
+    setDrawerToLocations()
+    openDrawer()
+  }
 
   const confirmLocation = () => {
+    const selection = pendingMapSelection.current
     const coords = {
       'coords':MAP.getCenter().toArray()
     }
 
-    if (isFromLocationFocused) {
+    if (selection?.previousMarker) {
+      removeMarkerFromMap(selection.previousMarker)
+    }
+    if (selection) {
+      pendingMapSelection.current = null
+      if (selection.isFromLocation) setFromMarker(selection.marker)
+      else setToMarker(selection.marker)
+    }
+
+    if (stopMarkerCentering.current) {
+      stopMarkerCentering.current()
+      stopMarkerCentering.current = null
+    }
+
+    if (selection?.isFromLocation ?? isFromLocationFocused) {
       setFromLocationHandler(coords)
     } else {
       setToLocationHandler(coords)
     }
 
-    if (stopMarkerCentering.current) {
-      stopMarkerCentering.current()
-      stopMarkerCentering.current = null
-    }
     setDrawerToDefault()
     closeDrawer()
   }
 
-  const goBackToLocations = () => {
-    if (stopMarkerCentering.current) {
-      stopMarkerCentering.current()
-      stopMarkerCentering.current = null
-    }
-    isFromLocationFocused ? removeMarkerFromMap(fromMarker) : removeMarkerFromMap(toMarker)
-    setDrawerToLocations()
-  }
+  const cancelLocationSelectionAction = cancelLocationSelection
 
   // Drawer state management
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const openDrawer = () => setIsDrawerOpen(true)
-  const closeDrawer = () => setIsDrawerOpen(false)
+  const closeDrawer = () => {
+    if (drawerModeRef.current === 'locations-action') {
+      cancelLocationSelection()
+      return
+    }
+    setIsDrawerOpen(false)
+  }
   
   const [drawerMode, setDrawerMode] = useState('default') 
   const drawerModeRef = useRef(drawerMode)
@@ -398,7 +432,7 @@ const App = () => {
 
   const locationActions = [
     { label: getTranslation(draftSettings.language, 'confirmLocation'), onClick: confirmLocation, variant: 'primary' },
-    { label: getTranslation(draftSettings.language, 'goBackToLocations'), onClick: goBackToLocations, variant: 'secondary' },
+    { label: getTranslation(draftSettings.language, 'cancelLocationSelection'), onClick: cancelLocationSelectionAction, variant: 'secondary' },
   ]
 
   // Routes state management
@@ -698,6 +732,7 @@ const App = () => {
         edges=${PATH_VERTICES}
         language=${draftSettings.language}
         stopMarkerCentering=${stopMarkerCentering}
+        pendingMapSelection=${pendingMapSelection}
         fromMarker=${fromMarker} 
         setFromMarker=${setFromMarker}
         toMarker=${toMarker}
@@ -764,6 +799,7 @@ const App = () => {
             toMarker=${toMarker}
             setToMarker=${setToMarker}
             stopMarkerCentering=${stopMarkerCentering}
+            pendingMapSelection=${pendingMapSelection}
             locations=${locations} 
             drawerMode=${drawerMode}
             setDrawerToLocationActions=${setDrawerToLocationActions}

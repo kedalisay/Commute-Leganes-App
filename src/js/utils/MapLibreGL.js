@@ -38,6 +38,32 @@ const keepMarkerOnMapCentered = (map, marker) => {
   return stopMarkerCentering;
 }
 
+const cancelMapLocationSelection = ({
+  map,
+  pendingLocationSelection,
+  stopMarkerCentering,
+  setFromMarker,
+  setToMarker,
+}) => {
+  const selection = pendingLocationSelection?.current
+  if (stopMarkerCentering?.current) {
+    stopMarkerCentering.current()
+    stopMarkerCentering.current = null
+  }
+  if (!selection) return
+
+  removeMarkerFromMap(selection.marker)
+  if (selection.previousMarker) selection.previousMarker.addTo(map)
+
+  if (selection.isFromLocation) {
+    setFromMarker(selection.previousMarker)
+  } else {
+    setToMarker(selection.previousMarker)
+  }
+
+  pendingLocationSelection.current = null
+}
+
 const chooseLocationOnMap = ({
   map,
   isFromLocation,
@@ -45,31 +71,35 @@ const chooseLocationOnMap = ({
   setFromMarker,
   toMarker,
   setToMarker,
+  pendingLocationSelection,
   stopMarkerCentering,
   setDrawerToLocationActions,
   openDrawer,
 }) => {
+  if (pendingLocationSelection?.current) {
+    cancelMapLocationSelection({
+      map,
+      pendingLocationSelection,
+      stopMarkerCentering,
+      setFromMarker,
+      setToMarker,
+    })
+  }
+
   const coords = map.getCenter().toArray()
   const marker = addMarkerToMap(map, coords, isFromLocation)
+  const previousMarker = isFromLocation ? fromMarker : toMarker
 
   if (isFromLocation) {
-    removeMarkerFromMap(fromMarker)
+    removeMarkerFromMap(previousMarker)
     setFromMarker(marker)
   } else {
-    removeMarkerFromMap(toMarker)
+    removeMarkerFromMap(previousMarker)
     setToMarker(marker)
   }
 
-  if (stopMarkerCentering?.current) {
-    stopMarkerCentering.current()
-    stopMarkerCentering.current = null
-  } 
-
-  if (stopMarkerCentering) {
-    stopMarkerCentering.current = keepMarkerOnMapCentered(map, marker)
-  } else {
-    keepMarkerOnMapCentered(map, marker)
-  }
+  pendingLocationSelection.current = { marker, previousMarker, isFromLocation }
+  stopMarkerCentering.current = keepMarkerOnMapCentered(map, marker)
 
   setDrawerToLocationActions()
   openDrawer()
@@ -395,6 +425,7 @@ export {
   removeMarkerFromMap, 
   centerMarkerOnMap, 
   keepMarkerOnMapCentered,
+  cancelMapLocationSelection,
   chooseLocationOnMap,
   addRouteLayers,
   removeRouteLayers,
