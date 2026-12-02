@@ -277,6 +277,16 @@ main {
   border-color: transparent;
 }
 
+.route-history-item:hover {
+  border-color: var(--border-focus);
+}
+.route-history-item:hover > span {
+  color: var(--text-primary);
+}
+.route-history-item:focus-visible > span {
+  color: var(--text-primary);
+}
+
 input[type="radio"]:focus-visible + label {
   outline: 3px solid var(--focus-indicator, var(--border-focus));
   outline-offset: 3px;

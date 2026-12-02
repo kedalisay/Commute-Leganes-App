@@ -19,7 +19,7 @@ const RouteHistoryList = ({ history, onSelect, language = 'English' }) => html`
               <button
                 type="button"
                 onClick=${() => onSelect(entry)}
-                class="flex flex-col gap-1 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) w-full text-left cursor-pointer"
+                class="route-history-item flex flex-col gap-1 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) w-full text-left cursor-pointer"
               >
                 <span class="font-bold">${getLocationName(entry.fromLocation)} → ${getLocationName(entry.toLocation)}</span>
                 <time class="text-sm">${new Date(entry.createdAt).toLocaleString(getLanguageCode(language))}</time>
