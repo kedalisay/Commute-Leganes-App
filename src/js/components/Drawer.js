@@ -12,17 +12,10 @@ const Drawer = ({
   isLoading = false,
   loadingContent = null,
 }) => {
-  // a drawer component that slides up from the bottom of the screen
-  // it has a handle that can be used to drag the drawer up and down
-  // the close buttons are inserted via children, so that the drawer can be closed from within the drawer content
-  // with accessibility in mind, the drawer should be focusable and should trap focus within the drawer when open
-  // the drawer should also have a backdrop that dims the background when it's open
-
   const startY = useRef(0)
   const startHeight = useRef(0)
   const pointerId = useRef(null)
   const drawerRef = useRef(null)
-  const previouslyFocusedElement = useRef(null)
 
   useEffect(() => {
     const drawer = drawerRef.current
@@ -30,18 +23,6 @@ const Drawer = ({
 
     if (!isOpen) drawer.style.height = ''
 
-  //   if (isOpen) {
-  //     previouslyFocusedElement.current = document.activeElement
-  //     const firstFocusableElement = drawer.querySelector(
-  //       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-  //     )
-  //     ;(firstFocusableElement || drawer).focus()
-  //   } else {
-  //     if (previouslyFocusedElement.current && typeof previouslyFocusedElement.current.focus === 'function') {
-  //       previouslyFocusedElement.current.focus()
-  //     }
-  //     drawer.style.height = ''
-  //   }
   }, [isOpen])
 
   const onKeyDown = (e) => {
