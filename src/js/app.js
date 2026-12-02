@@ -15,9 +15,11 @@ import RouteWidget from './components/routes/RouteWidget.js'
 import ActionButtons from './components/ActionButtons.js'
 import LocationCardList from './components/locations/LocationCardList.js'
 import RouteCardList from './components/routes/RouteCardList.js'
+import RouteHistoryList from './components/routes/RouteHistoryList.js'
 import RouteLoading from './components/routes/RouteLoading.js'
 
-import { addMapIcons, removeMarkerFromMap, cancelMapLocationSelection, addRouteLayers, removeRouteLayers, setRouteLayerVisibility } from './utils/MapLibreGL.js';
+import { addMapIcons, addMarkerToMap, removeMarkerFromMap, cancelMapLocationSelection, addRouteLayers, removeRouteLayers, setRouteLayerVisibility } from './utils/MapLibreGL.js';
+import { addRouteHistoryEntry, loadRouteHistory, saveRouteHistory } from './utils/RouteHistory.js'
 import { getLanguageCode, getTranslation } from './i18n.js';
 
 setWorkerUrl(new URL(`/src/js/maplibre-gl-worker.mjs?v=${getVersion()}`, import.meta.url).toString());
@@ -191,7 +193,7 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
   })
 })
 
-const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, foregroundFill = 'var(--text-primary)' }) => {
+const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHistoryClick, foregroundFill = 'var(--text-primary)' }) => {
   const t = (key) => getTranslation(language, key)
   return html`
     <section aria-hidden=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} inert=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} id="app-buttons" class="absolute top-30 z-1 right-4 flex flex-col gap-3 w-[35px] bg-transparent">
@@ -230,6 +232,12 @@ const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, fore
               </g>
             </g>
           </g>
+        </svg>
+      </button>
+      <button aria-label=${t('searchHistory')} onClick=${onHistoryClick} class="${drawerMode === 'routes-history' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=${foregroundFill} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
         </svg>
       </button>
     </section>
@@ -375,10 +383,11 @@ const App = () => {
   const setDrawerToLocationActions = () => setDrawerModeAndRef('locations-action')
   const setDrawerToRoutes = () => setDrawerModeAndRef('routes')
   const setDrawerToPublicRoutes = () => setDrawerModeAndRef('routes-public')
+  const setDrawerToRouteHistory = () => setDrawerModeAndRef('routes-history')
   const setDrawerToDefault = () => setDrawerModeAndRef('default')
   const routeResultsAvailableRef = useRef(false)
   const shouldShowRouteResults = () => (
-    !['settings', 'routes-public', 'locations', 'locations-action'].includes(drawerModeRef.current)
+    !['settings', 'routes-public', 'routes-history', 'locations', 'locations-action'].includes(drawerModeRef.current)
   )
 
   // Settings state management
@@ -438,12 +447,20 @@ const App = () => {
   // Routes state management
   const [routes, setRoutes] = useState([])
   const [publicRouteCards, setPublicRouteCards] = useState([])
+  const [routeHistory, setRouteHistory] = useState(loadRouteHistory)
   const [selectedRouteId, setSelectedRouteId] = useState(null)
   const [isFindingRoutes, setIsFindingRoutes] = useState(false)
+  const [routeSearchRevision, setRouteSearchRevision] = useState(0)
   const routesRef = useRef([])
   const selectedRouteIdRef = useRef(null)
   const routeWorkerRef = useRef(null)
   const routeRequestIdRef = useRef(0)
+  const activeSearchRef = useRef(null)
+  const routeHistoryRef = useRef(routeHistory)
+
+  useEffect(() => {
+    routeHistoryRef.current = routeHistory
+  }, [routeHistory])
 
   const selectRoute = (routeId) => {
     if (!routeId) return
@@ -519,6 +536,54 @@ const App = () => {
     closeDrawer()
   }
 
+  const showRouteHistory = () => {
+    setPublicRoutesVisibility(false)
+    setDrawerToRouteHistory()
+    openDrawer()
+  }
+
+  const hideRouteHistory = () => {
+    if (routeResultsAvailableRef.current) {
+      setDrawerToRoutes()
+      openDrawer()
+      return
+    }
+
+    setDrawerToDefault()
+    closeDrawer()
+  }
+
+  const selectHistoricalSearch = (entry) => {
+    const fromCoords = entry.fromLocation?.coords
+    const toCoords = entry.toLocation?.coords
+    if (
+      !Array.isArray(fromCoords) ||
+      fromCoords.length !== 2 ||
+      !fromCoords.every(Number.isFinite) ||
+      !Array.isArray(toCoords) ||
+      toCoords.length !== 2 ||
+      !toCoords.every(Number.isFinite)
+    ) {
+      console.error('Unable to restore route search history entry:', entry.id)
+      return
+    }
+
+    console.log(fromCoords, toCoords)
+
+    removeMarkerFromMap(fromMarker)
+    removeMarkerFromMap(toMarker)
+    setFromMarker(addMarkerToMap(MAP, fromCoords, true))
+    setToMarker(addMarkerToMap(MAP, toCoords, false))
+    setFromLocationHandler(entry.fromLocation)
+    setToLocationHandler(entry.toLocation)
+    setIsFromLocationFocused(false)
+    setIsToLocationFocused(false)
+    MAP.flyTo({ center: fromCoords, zoom: 15, speed: 1.2 })
+    setDrawerToRoutes()
+    openDrawer()
+    setRouteSearchRevision((revision) => revision + 1)
+  }
+
   useEffect(() => {
     const worker = new Worker('/dist/route-worker.js', { type: 'module' })
     routeWorkerRef.current = worker
@@ -548,6 +613,20 @@ const App = () => {
           openDrawer()
         }
         return
+      }
+
+      const activeSearch = activeSearchRef.current
+      if (activeSearch?.id === id) {
+        const historyEntry = {
+          id: `${Date.now()}-${id}`,
+          fromLocation: activeSearch.fromLocation,
+          toLocation: activeSearch.toLocation,
+          createdAt: new Date().toISOString(),
+        }
+        const nextHistory = addRouteHistoryEntry(routeHistoryRef.current, historyEntry)
+        routeHistoryRef.current = nextHistory
+        setRouteHistory(nextHistory)
+        saveRouteHistory(nextHistory)
       }
 
       const nextRoutes = routeResults.map((route) => {
@@ -588,6 +667,7 @@ const App = () => {
     removeRouteLayers(MAP, 'route')
     setSelectedRouteId(null)
     routeResultsAvailableRef.current = false
+    activeSearchRef.current = null
 
     if (!fromMarker || !toMarker || fromLocation === '' || toLocation === '') {
       setRoutes([])
@@ -611,6 +691,11 @@ const App = () => {
       return
     }
 
+    activeSearchRef.current = {
+      id: requestId,
+      fromLocation,
+      toLocation,
+    }
     routeWorkerRef.current.postMessage({
       id: requestId,
       fromLocation,
@@ -618,7 +703,7 @@ const App = () => {
     })
   }
 
-  useEffect(findRoute, [fromLocation, toLocation])
+  useEffect(findRoute, [fromLocation, toLocation, routeSearchRevision])
 
   useEffect(() => {
     routesRef.current = routes
@@ -684,6 +769,9 @@ const App = () => {
       case 'routes-public':
         document.title = `${t('publicRoutes')} - ${t('appName')}`
         break
+      case 'routes-history':
+        document.title = `${t('searchHistory')} - ${t('appName')}`
+        break
       default:
         document.title = t('appName')
     }
@@ -714,7 +802,7 @@ const App = () => {
     fromLocationInput.classList.remove('focused')
     toLocationInput.classList.remove('focused')
 
-    if (drawerMode === 'default' || drawerMode === 'settings' || drawerMode === 'routes-public') return
+    if (drawerMode === 'default' || drawerMode === 'settings' || drawerMode === 'routes-public' || drawerMode === 'routes-history') return
 
     if (isFromLocationFocused) {
       fromLocationInput.classList.add('focused')
@@ -759,6 +847,7 @@ const App = () => {
             language=${draftSettings.language}
             onSettingsClick=${showSettings}
             onRoutesClick=${drawerMode === 'routes-public' ? hidePublicRoutes : showPublicRoutes}
+            onHistoryClick=${drawerMode === 'routes-history' ? hideRouteHistory : showRouteHistory}
           />`
         : null
       }
@@ -817,6 +906,7 @@ const App = () => {
           ? html`<${ActionButtons} buttons=${locationActions} direction="column" />` 
           : null}
         ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`<${RouteCardList} map=${MAP} routes=${drawerMode === 'routes-public' ? publicRouteCards : routes} selectedRouteId=${selectedRouteId} onRouteSelect=${selectRoute} language=${draftSettings.language} />` : null}
+        ${drawerMode === 'routes-history' ? html`<${RouteHistoryList} history=${routeHistory} onSelect=${selectHistoricalSearch} language=${draftSettings.language} />` : null}
       </${Drawer}>
     </main>
   `
