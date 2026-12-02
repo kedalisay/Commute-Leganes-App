@@ -287,7 +287,9 @@ main {
   color: var(--text-primary);
 }
 
-input[type="radio"]:focus-visible + label {
+input[type="radio"]:focus-visible + label,
+input[type="number"]:focus-visible,
+input[type="checkbox"]:focus-visible {
   outline: 3px solid var(--focus-indicator, var(--border-focus));
   outline-offset: 3px;
 }
