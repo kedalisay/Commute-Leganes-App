@@ -64,7 +64,7 @@ const Drawer = ({
 
     e.currentTarget.releasePointerCapture(e.pointerId)
     pointerId.current = null
-    if (drawerRef.current.offsetHeight < 100) {
+    if (drawerRef.current.offsetHeight < 30) {
       closeDrawer()
       drawerRef.current.style.height = ''
     }
@@ -73,7 +73,7 @@ const Drawer = ({
   const onHandleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      const minHeight = 200
+      const minHeight = 0
       const newHeight = Math.max(drawerRef.current.offsetHeight - 40, minHeight)
       drawerRef.current.style.height = `${newHeight}px`
       return
@@ -115,7 +115,7 @@ const Drawer = ({
         aria-label=${label}
         tabIndex="-1"
         onKeyDown=${onKeyDown}
-        class="${drawerMode === 'locations'|| drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'pt-8 pl-8 pr-8' : 'p-8'} ${isOpen ? 'translate-y-0 z-3' : 'translate-y-full z-0'} fixed bottom-0 left-1/2 w-full max-w-[768px] ${drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'min-h-[215px]' : '' } ${drawerMode === 'locations' ? 'h-6/8' : drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'h-3/8' : ''} max-h-7/8 transition-transform -translate-x-1/2 rounded-t-2xl bg-(--bg-surface) border-t border-l border-r border-(--border-default)"
+        class="${drawerMode === 'locations'|| drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'pt-8 pl-8 pr-8' : 'p-8'} ${isOpen ? 'translate-y-0 z-3' : 'translate-y-full z-0'} fixed bottom-0 left-1/2 w-full max-w-[768px] ${drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'min-h-[30px]' : '' } ${drawerMode === 'locations' ? 'h-6/8' : drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'h-3/8' : ''} max-h-7/8 transition-transform -translate-x-1/2 rounded-t-2xl bg-(--bg-surface) border-t border-l border-r border-(--border-default)"
       >
         <button
           type="button"
