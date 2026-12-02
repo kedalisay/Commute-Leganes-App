@@ -568,8 +568,6 @@ const App = () => {
       return
     }
 
-    console.log(fromCoords, toCoords)
-
     removeMarkerFromMap(fromMarker)
     removeMarkerFromMap(toMarker)
     setFromMarker(addMarkerToMap(MAP, fromCoords, true))
