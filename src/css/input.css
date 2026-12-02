@@ -277,9 +277,19 @@ main {
   border-color: transparent;
 }
 
-.route-history-item:hover {
-  border-color: var(--border-focus);
+.route-history-item:hover,
+.route-card-item:hover {
+  border-color: var(--brand-primary);
 }
+.route-card-item:hover h3,
+.route-card-item:hover .route-card-fare,
+.route-card-item:hover .route-card-duration {
+  color: var(--text-primary);
+}
+.route-card-item:hover .route-card-visual {
+  opacity: 1;
+}
+
 .route-history-item:hover > span {
   color: var(--text-primary);
 }

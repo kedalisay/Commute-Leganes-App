@@ -43,7 +43,7 @@ const RouteVisualization = ({ route, selected }) => {
     })
 
     return html`
-      <div class="relative mt-8 w-full max-w-[350px] h-[25px] ${!selected ? 'opacity-50' : ''}" aria-label="Route visualization">
+      <div class="route-card-visual relative mt-8 w-full max-w-[350px] h-[25px] ${!selected ? 'opacity-50' : ''}" aria-label="Route visualization">
         <div class="absolute inset-x-0 top-[-29px] h-[24px] text-xs text-(--text-secondary)">
           ${segments.map((segment) => html`
             <div
@@ -129,7 +129,7 @@ const RouteVisualization = ({ route, selected }) => {
     }]
 
   return html`
-    <div class="relative mt-8 w-full max-w-[350px] h-[25px] ${!selected ? 'opacity-50' : ''}" aria-label="Route visualization">
+    <div class="route-card-visual relative mt-8 w-full max-w-[350px] h-[25px] ${!selected ? 'opacity-50' : ''}" aria-label="Route visualization">
       <div class="absolute inset-x-0 top-[-29px] h-[24px] text-xs text-(--text-secondary)">
         ${segments.map((segment) => html`
           <div
