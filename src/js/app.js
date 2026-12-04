@@ -814,9 +814,9 @@ const App = () => {
     if (!mapContainer) return
 
     const isSettingsOpen = drawerMode === 'settings'
-    mapContainer.toggleAttribute('inert', isSettingsOpen)
+    mapContainer.toggleAttribute('inert', isSettingsOpen && window.innerWidth <= 1280)
 
-    if (isSettingsOpen) {
+    if (isSettingsOpen && window.innerWidth <= 1280) {
       mapContainer.setAttribute('aria-hidden', 'true')
     } else {
       mapContainer.removeAttribute('aria-hidden')
@@ -843,7 +843,7 @@ const App = () => {
   }, [isFromLocationFocused, drawerMode])
 
   return html`
-    <main class="relative ${drawerMode === 'settings' ? 'z-1' : ''}">
+    <main class="relative ${drawerMode === 'settings' ? 'z-1 xl:z-0' : ''}">
       <${Loading} isLoading=${isLoading} language=${draftSettings.language} theme=${draftSettings.theme}/>
       <h1 class="sr-only">Commute Leganes</h1>
       <${RouteWidget} 
