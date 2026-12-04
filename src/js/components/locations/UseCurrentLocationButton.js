@@ -25,7 +25,6 @@ const UseCurrentLocationButton = ({onClick, language = 'English', foregroundFill
         <p class="text-lg sm:text-xl font-bold font-display text-left xl:text-base">${label}</p>
       </div>
     </button>
-    <hr class="border border-(--border-default) xl:hidden" />
   `
 }
 

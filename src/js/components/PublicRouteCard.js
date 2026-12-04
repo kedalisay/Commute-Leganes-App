@@ -6,11 +6,12 @@ import Jeepney from './icons/Jeepney.js'
 import Tricycle from './icons/Tricycle.js'
 
 
-const TricycleEntry = ({route_color, fare}) => {
+
+const TricycleEntry = ({route_color, selected, fare}) => {
   return html`
     <div class="flex flex-col gap-1 items-end justify-start">
       <${Tricycle} width="40" height="40" backgroundFill="${route_color}" />
-      <strong class="text-right">Tricycle</strong>
+      <strong class="mode-name text-right text-(${selected ? '--text-primary' : '--text-secondary'})">Tricycle</strong>
       ${fare.length > 0 ? fare.map(fareEntry => {
         if (fareEntry.mode === 'tricycle') {
           return html`
@@ -22,11 +23,11 @@ const TricycleEntry = ({route_color, fare}) => {
   `
 }
 
-const JeepneyEntry = ({route_color, fare}) => {
+const JeepneyEntry = ({route_color, selected, fare}) => {
   return html`
     <div class="flex flex-col gap-1 items-end justify-start">
       <${Jeepney} width="40" height="40" backgroundFill="${route_color}" />
-      <strong class="text-right">Jeepney</strong>
+      <strong class="mode-name text-right text-(${selected ? '--text-primary' : '--text-secondary'})">Jeepney</strong>
       ${fare.length > 0 ? fare.map(fareEntry => {
         if (fareEntry.mode === 'jeepney') {
           return html`
@@ -57,8 +58,8 @@ const PublicRouteCard = ({route, selected, onClick}) => {
           </ol>
         </div>
         <div class="basis-1/3 sm:basis-1/6 flex flex-row flex-wrap content-start gap-4 items-start justify-end">
-            ${route.mode_of_transport.includes('tricycle') ? html`<${TricycleEntry} route_color=${route.color} fare=${route.fare} />` : ''}
-            ${route.mode_of_transport.includes('jeepney') ? html`<${JeepneyEntry} route_color=${route.color} fare=${route.fare} />` : ''}
+            ${route.mode_of_transport.includes('tricycle') ? html`<${TricycleEntry} route_color=${route.color} selected=${selected} fare=${route.fare} />` : ''}
+            ${route.mode_of_transport.includes('jeepney') ? html`<${JeepneyEntry} route_color=${route.color} selected=${selected} fare=${route.fare} />` : ''}
         </div>
       </div>
     </button>

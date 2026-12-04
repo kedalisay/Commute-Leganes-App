@@ -296,6 +296,7 @@ main {
 
 .route-card-item:hover h3,
 .public-route-card-item:hover h3,
+.public-route-card-item:hover .mode-name,
 .route-card-item:hover .route-card-fare,
 .route-card-item:hover .route-card-duration {
   color: var(--text-primary);
@@ -307,7 +308,9 @@ main {
 .route-history-item:hover > span {
   color: var(--text-primary);
 }
-.route-history-item:focus-visible > span {
+.route-history-item:focus-visible > span,
+.public-route-card-item:focus-visible h3,
+.public-route-card-item:focus-visible .mode-name {
   color: var(--text-primary);
 }
 
