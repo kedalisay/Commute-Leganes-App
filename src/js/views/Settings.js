@@ -21,7 +21,7 @@ const NavButton = ({ label, onClick, variant = 'primary', foregroundFill = 'var(
   return html`
     <button
       type='button'
-      class="${buttonStyles[variant] || buttonStyles.primary} font-bold text-left rounded-xl py-2 px-4 mb-2 w-full flex flex-row justify-left items-center gap-2"
+      class="${buttonStyles[variant] || buttonStyles.primary} font-bold text-left text-sm sm:text-base xl:text-sm rounded-xl py-2 px-4 mb-2 w-full flex flex-row justify-left items-center gap-2"
       onClick=${onClick}
     >
       <svg width="10.564" xmlns="http://www.w3.org/2000/svg" height="10" id="screenshot-042d8923-adcb-803b-8008-f5125e08463f" viewBox="-2179.38 -228 10.564 10" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
@@ -83,44 +83,44 @@ const Settings = ({
 
   return html`
     <section aria-hidden=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} inert=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} id="settings" class="z-3 absolute top-0 ${drawerMode !== 'settings' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${drawerMode !== 'settings' || viewMode !== 'settings' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
-      <h2 class="mt-15 mb-4 text-2xl font-bold font-display">${t('settings')}</h2>
+      <h2 class="mt-15 mb-4 text-xl sm:text-2xl xl:text-lg font-bold font-display ">${t('settings')}</h2>
       <${BackButton} onClick=${hideSettings} label=${t('closeSettings')} />
       <form class="mt-4">
         <fieldset class="flex flex-row flex-wrap gap-2 mb-4">
-          <legend class="text-lg font-semibold mb-2">${t('language')}</legend>
+          <legend class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('language')}</legend>
           <input class="w-0 h-0 visibility-hidden" type="radio" name="language" value="English" id="language-en" onChange=${handleLanguageChange} checked=${language === 'English'} />
-          <label for="language-en" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center font-bold">
+          <label for="language-en" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center text-sm sm:text-base xl:text-sm font-bold">
             English
           </label>
           <input class="w-0 h-0 visibility-hidden" type="radio" name="language" value="Hiligaynon" id="language-hil" onChange=${handleLanguageChange} checked=${language === 'Hiligaynon'} />
-          <label for="language-hil" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center font-bold">
+          <label for="language-hil" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center text-sm sm:text-base xl:text-sm font-bold">
             Hiligaynon
           </label>
           <input class="w-0 h-0 visibility-hidden" type="radio" name="language" value="Tagalog" id="language-tgl" onChange=${handleLanguageChange} checked=${language === 'Tagalog'} />
-          <label for="language-tgl" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center font-bold">
+          <label for="language-tgl" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center text-sm sm:text-base xl:text-sm font-bold">
             Tagalog
           </label>
         </fieldset>
         <fieldset class="flex flex-row flex-wrap gap-2 mb-4">
-          <legend class="text-lg font-semibold mb-2">${t('theme')}</legend>
+          <legend class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('theme')}</legend>
           <input class="w-0 h-0 visibility-hidden" type="radio" name="theme" value="light" id="theme-light" onChange=${handleThemeChange} checked=${theme === 'light'} />
-          <label for="theme-light" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center font-bold">
+          <label for="theme-light" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center text-sm sm:text-base xl:text-sm font-bold">
             ${t('light')}
           </label>
           <input class="w-0 h-0 visibility-hidden" type="radio" name="theme" value="dark" id="theme-dark" onChange=${handleThemeChange} checked=${theme === 'dark'} />
-          <label for="theme-dark" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center font-bold">
+          <label for="theme-dark" class="inline-block bg-(--bg-surface) text-(--text-primary) border-[3px] border-(--border-default) rounded-xl px-4 py-2 text-center text-sm sm:text-base xl:text-sm font-bold">
             ${t('dark')}
           </label>
         </fieldset>
       </form>
       <section class="mb-2">
-        <h3 class="text-lg font-semibold mb-2">${t('information')}</h3>
+        <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('information')}</h3>
         <${NavButton} label=${t('about')} onClick=${setToAboutView} variant="secondary" />
         <${NavButton} label=${t('termsOfService')} onClick=${setToTermsOfServiceView} variant="secondary" />
         <${NavButton} label=${t('privacyPolicy')} onClick=${setToPrivacyPolicyView} variant="secondary" />
       </section>
       <section class="mb-8">
-        <h3 class="text-lg font-semibold mb-2">${t('support')}</h3>
+        <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('support')}</h3>
         <${NavButton} label=${t('reportIssue')} onClick=${setToReportIssueView} variant="secondary" />
         <${NavButton} label=${t('giveFeedback')} onClick=${setToGiveFeedbackView} variant="secondary" />
         <${NavButton} label=${t('contactUs')} onClick=${setToContactUsView} variant="secondary" />
