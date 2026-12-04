@@ -38,15 +38,12 @@ const JeepneyEntry = ({route_color, fare}) => {
   `
 }
 
-const PublicRouteCard = ({route, onClick}) => {
-  const inputId = `public-route-${route.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-
+const PublicRouteCard = ({route, selected, onClick}) => {
   return html`
-    <input class="sr-only relative" type="checkbox" name="public-route" id=${inputId} value=${route.name} />
-    <label for=${inputId} class="flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) w-full cursor-pointer" onClick=${onClick}>
+    <button type="button" aria-pressed=${selected} class="public-route-card-item flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) text-left w-full cursor-pointer" onClick=${onClick}>
       <div class="flex flex-row flex-nowrap gap-2 w-full">
         <div class="basis-2/3 sm:basis-5/6 flex flex-col gap-1 items-start">
-          <h3 class="text-lg sm:text-xl xl:text-base font-bold font-display text-left inline-block">${route.name}</h3>
+          <h3 class="text-lg sm:text-xl xl:text-base text-(${selected ? '--text-primary' : '--text-secondary'}) font-bold font-display text-left inline-block">${route.name}</h3>
           <data value="${route.total_distance}"> 
             <${Distance} classNames="mr-2" width="30" height="30" foregroundFill="var(--text-secondary)" />
             ${route.total_distance} kilometer${route.total_distance !== 1 ? 's' : ''}
@@ -64,7 +61,7 @@ const PublicRouteCard = ({route, onClick}) => {
             ${route.mode_of_transport.includes('jeepney') ? html`<${JeepneyEntry} route_color=${route.color} fare=${route.fare} />` : ''}
         </div>
       </div>
-    </label>
+    </button>
   `
 }
 

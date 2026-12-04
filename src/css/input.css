@@ -275,10 +275,27 @@ main {
 }
 
 .route-history-item:hover,
-.route-card-item:hover {
+.route-card-item:hover,
+.location-card-item:hover,
+.public-route-card-item:hover {
   border-color: var(--brand-primary);
 }
+
+.route-card-item[aria-pressed="true"],
+.public-route-card-item[aria-pressed="true"] {
+  border-color: var(--border-focus);
+}
+
+.route-card-item:focus-visible,
+.location-card-item:focus-visible,
+.public-route-card-item:focus-visible {
+  border-color: var(--border-focus);
+  outline: 3px solid var(--focus-indicator, var(--border-focus));
+  outline-offset: 3px;
+}
+
 .route-card-item:hover h3,
+.public-route-card-item:hover h3,
 .route-card-item:hover .route-card-fare,
 .route-card-item:hover .route-card-duration {
   color: var(--text-primary);
@@ -296,7 +313,7 @@ main {
 
 input[type="radio"]:focus-visible + label,
 input[type="number"]:focus-visible,
-input[type="checkbox"]:focus-visible {
+input[type="checkbox"]:focus-visible + label {
   outline: 3px solid var(--focus-indicator, var(--border-focus));
   outline-offset: 3px;
 }

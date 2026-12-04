@@ -12,7 +12,8 @@ const RouteCard = ({route, selected, onClick}) => {
   return html`
     <button
       type="button"
-      class="route-card-item flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl w-full text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--brand-primary) ${selected ? 'focused' : ''}" 
+      aria-pressed=${selected}
+      class="route-card-item flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl w-full text-left cursor-pointer"
       onClick=${onClick}
     >
       <div class="flex flex-row flex-nowrap gap-2 w-full">

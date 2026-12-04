@@ -1,6 +1,6 @@
 import html from '../../html.js'
 
-import { useState } from 'https://esm.sh/preact/hooks'
+import { useEffect, useState } from 'https://esm.sh/preact/hooks'
 import RouteCard from './RouteCard.js'
 import PublicRouteCard from '../PublicRouteCard.js'
 import { getTranslation } from '../../i18n.js'
@@ -41,12 +41,17 @@ const isWithinMaximum = (value, maximum) => (
 
 const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language = 'English' }) => {
   const [selectedModes, setSelectedModes] = useState(ALL_ROUTE_MODES)
+  const [selectedPublicRouteNames, setSelectedPublicRouteNames] = useState(() => new Set())
   const [maximums, setMaximums] = useState({
     time: '',
     distance: '',
     transfers: '',
     cost: '',
   })
+
+  useEffect(() => {
+    setSelectedPublicRouteNames(new Set())
+  }, [routes])
 
   const focusRoute = (route) => {
     const features = map.getSource('public-routes')._data.geojson.features.sort((a, b) => a.properties['route-name'].localeCompare(b.properties['route-name'])).filter((feature) => feature.properties['public'] === true)
@@ -57,18 +62,26 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
         map.setLayoutProperty(`public-route-${feature.properties['route-name']}`, 'visibility', 'none')
       })
       map.setLayoutProperty(`public-route-${route.name}`, 'visibility', 'visible')
+      return { isVisible: true, replaceSelection: true }
     } else {
-        if (map.getLayoutProperty(`public-route-${route.name}`, 'visibility') === 'visible') {
-       map.setLayoutProperty(`public-route-${route.name}`, 'visibility', 'none');
-      } else {
-       map.setLayoutProperty(`public-route-${route.name}`, 'visibility', 'visible');
-      }
+      const isVisible = map.getLayoutProperty(`public-route-${route.name}`, 'visibility') === 'visible'
+      map.setLayoutProperty(`public-route-${route.name}`, 'visibility', isVisible ? 'none' : 'visible')
+      return { isVisible: !isVisible, replaceSelection: false }
     }
   }
 
   const handleRouteClick = (route) => {
     if (route.public) {
-      focusRoute(route)
+      const { isVisible, replaceSelection } = focusRoute(route)
+      setSelectedPublicRouteNames((currentSelection) => {
+        const nextSelection = replaceSelection ? new Set() : new Set(currentSelection)
+        if (isVisible) {
+          nextSelection.add(route.name)
+        } else {
+          nextSelection.delete(route.name)
+        }
+        return nextSelection
+      })
       return
     }
 
@@ -154,7 +167,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
           </details>
         ` : null}
         <fieldset class="flex flex-col gap-3 w-full ${filteredRoutes.length > 0 ? 'justify-start' : 'justify-center'} items-center h-full">
-        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p class="text-(--color-red-700) font-bold text-xl text-center">${routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
+        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.public ? selectedPublicRouteNames.has(route.name) : route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p class="text-(--color-red-700) font-bold text-xl text-center">${routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
         </fieldset>
       </form>
     </section>
