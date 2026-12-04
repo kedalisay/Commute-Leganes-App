@@ -95,7 +95,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
       ? route.fare
       : route.total_fare
 
-    return routeModes.some((mode) => selectedModes.includes(mode))
+    return routeModes.every((mode) => selectedModes.includes(mode))
       && isWithinMaximum(route.total_duration, maximums.time)
       && isWithinMaximum(route.total_distance, maximums.distance)
       && isWithinMaximum(route.total_transfers, maximums.transfers)
