@@ -68,71 +68,88 @@ PUBLIC_ROUTES.geojson = null
 
 MAP.on('style.load', () => {
   addMapIcons(MAP)
+  hydrateAppMapLayers(MAP)
 })
 
 const hydrateAppMapLayers = (map) => {
-  if (PUBLIC_ROUTES.geojson && !map.getSource('public-routes')) {
-    map.addSource('public-routes', {
-      type: 'geojson',
-      data: PUBLIC_ROUTES.geojson,
-    })
+  if (PUBLIC_ROUTES.geojson) {
+    if (!map.getSource('public-routes')) {
+      map.addSource('public-routes', {
+        type: 'geojson',
+        data: PUBLIC_ROUTES.geojson,
+      })
+    }
 
     PUBLIC_ROUTES.features.forEach((route) => {
-      map.addLayer({
-        id: `public-route-${route.properties['route-name']}`,
-        type: 'line',
-        source: 'public-routes',
-        layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
-        paint: {
-          'line-color': route.properties['stroke'],
-          'line-width': route.properties['stroke-width'],
-          'line-opacity': route.properties['stroke-opacity'],
-        },
-        filter: ['==', ['get', 'route-name'], route.properties['route-name']],
-      })
+      const routeName = route.properties['route-name']
+      const routeLayer = `public-route-${routeName}`
+      const labelLayer = `public-route-label-${routeName}`
 
-      map.addLayer({
-        id: `public-route-label-${route.properties['route-name']}`,
-        type: 'symbol',
-        source: 'public-routes',
-        layout: {
-          'symbol-placement': 'line',
-          'text-field': route.properties['route-name'],
-          'text-size': 12,
-          'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
-          'text-anchor': 'top',
-          visibility: 'none',
-        },
-        paint: {
-          'text-color': '#1A1D20',
-          'text-halo-color': '#ffffff',
-          'text-halo-width': 1,
-          'text-halo-blur': 1,
-        },
-        filter: ['==', ['get', 'route-name'], route.properties['route-name']],
-      })
+      if (!map.getLayer(routeLayer)) {
+        map.addLayer({
+          id: routeLayer,
+          type: 'line',
+          source: 'public-routes',
+          layout: { 'line-join': 'round', 'line-cap': 'round', visibility: 'none' },
+          paint: {
+            'line-color': route.properties['stroke'],
+            'line-width': route.properties['stroke-width'],
+            'line-opacity': route.properties['stroke-opacity'],
+          },
+          filter: ['==', ['get', 'route-name'], routeName],
+        })
+      }
+
+      if (!map.getLayer(labelLayer)) {
+        map.addLayer({
+          id: labelLayer,
+          type: 'symbol',
+          source: 'public-routes',
+          layout: {
+            'symbol-placement': 'line',
+            'text-field': routeName,
+            'text-size': 12,
+            'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+            'text-anchor': 'top',
+            visibility: 'none',
+          },
+          paint: {
+            'text-color': '#1A1D20',
+            'text-halo-color': '#ffffff',
+            'text-halo-width': 1,
+            'text-halo-blur': 1,
+          },
+          filter: ['==', ['get', 'route-name'], routeName],
+        })
+      }
     })
   }
 
-  if (STATIC_TERMINALS.geojson && !map.getSource('terminals')) {
-    map.addSource('terminals', {
-      type: 'geojson',
-      data: STATIC_TERMINALS.geojson,
-    })
+  if (STATIC_TERMINALS.geojson) {
+    if (!map.getSource('terminals')) {
+      map.addSource('terminals', {
+        type: 'geojson',
+        data: STATIC_TERMINALS.geojson,
+      })
+    }
 
     STATIC_TERMINALS.features.forEach((terminal) => {
       const terminalName = terminal.name.trim().toLowerCase().replace(/\s+/g, '-')
-      map.addLayer({
-        id: `terminal-${terminalName}`,
-        type: 'fill',
-        source: 'terminals',
-        layout: { visibility: 'none' },
-        paint: {
-          'fill-color': '#f59e0b',
-          'fill-opacity': 0.5,
-          'fill-outline-color': '#ffffff',
-        },
-      })
+      const layerId = `terminal-${terminalName}`
+
+      if (!map.getLayer(layerId)) {
+        map.addLayer({
+          id: layerId,
+          type: 'fill',
+          source: 'terminals',
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': '#f59e0b',
+            'fill-opacity': 0.5,
+            'fill-outline-color': '#ffffff',
+          },
+        })
+      }
     })
   }
 }
@@ -245,6 +262,7 @@ const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHi
 }
 
 const App = () => {
+  const publicRoutesVisibleRef = useRef(false)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -479,17 +497,31 @@ const App = () => {
   }
 
   const setPublicRoutesVisibility = (visible) => {
+    publicRoutesVisibleRef.current = visible
     const visibility = visible ? 'visible' : 'none'
+    const publicRouteFeatures = PUBLIC_ROUTES.features || []
+    const terminals = STATIC_TERMINALS.features || []
 
-    PUBLIC_ROUTES.features.forEach((feature) => {
+    publicRouteFeatures.forEach((feature) => {
       const routeName = feature.properties['route-name']
-      MAP.setLayoutProperty(`public-route-${routeName}`, 'visibility', visibility)
-      MAP.setLayoutProperty(`public-route-label-${routeName}`, 'visibility', visibility)
+      const routeLayer = `public-route-${routeName}`
+      const labelLayer = `public-route-label-${routeName}`
+
+      if (MAP.getLayer(routeLayer)) {
+        MAP.setLayoutProperty(routeLayer, 'visibility', visibility)
+      }
+      if (MAP.getLayer(labelLayer)) {
+        MAP.setLayoutProperty(labelLayer, 'visibility', visibility)
+      }
     })
 
-    STATIC_TERMINALS.features.forEach((terminal) => {
+    terminals.forEach((terminal) => {
       const terminalName = terminal.name.trim().toLowerCase().replace(/\s+/g, '-')
-      MAP.setLayoutProperty(`terminal-${terminalName}`, 'visibility', visibility)
+      const layerId = `terminal-${terminalName}`
+
+      if (MAP.getLayer(layerId)) {
+        MAP.setLayoutProperty(layerId, 'visibility', visibility)
+      }
     })
   }
 
@@ -725,10 +757,10 @@ const App = () => {
 
     if (CURRENT_MAP_THEME !== theme) {
       CURRENT_MAP_THEME = theme
-      MAP.setStyle(styleUrl)
       MAP.once('style.load', () => {
         void addGateIcon(MAP)
         hydrateAppMapLayers(MAP)
+        setPublicRoutesVisibility(publicRoutesVisibleRef.current)
         routesRef.current.forEach((route) => {
           if (!route.layers) return
           const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
@@ -739,6 +771,7 @@ const App = () => {
           )
         })
       })
+      MAP.setStyle(styleUrl)
     }
   }, [draftSettings.theme])
 

@@ -54,25 +54,44 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
   }, [routes])
 
   const focusRoute = (route) => {
-    const features = map.getSource('public-routes')._data.geojson.features.sort((a, b) => a.properties['route-name'].localeCompare(b.properties['route-name'])).filter((feature) => feature.properties['public'] === true)
+    const routeNames = routes.filter((item) => item.public).map((item) => item.name)
+    const missingLayers = routeNames.filter((routeName) => (
+      !map.getLayer(`public-route-${routeName}`) ||
+      !map.getLayer(`public-route-label-${routeName}`)
+    ))
 
-    const allRoutesShown = features.every((feature) => map.getLayoutProperty(`public-route-${feature.properties['route-name']}`, 'visibility') === 'visible')
+    if (missingLayers.length > 0) {
+      console.error('Public route layers are unavailable:', missingLayers)
+      return null
+    }
+
+    const allRoutesShown = routeNames.every((routeName) => (
+      map.getLayoutProperty(`public-route-${routeName}`, 'visibility') === 'visible'
+    ))
+    const setRouteVisibility = (routeName, visibility) => {
+      map.setLayoutProperty(`public-route-${routeName}`, 'visibility', visibility)
+      map.setLayoutProperty(`public-route-label-${routeName}`, 'visibility', visibility)
+    }
+
     if (allRoutesShown) {
-      features.forEach((feature) => {
-        map.setLayoutProperty(`public-route-${feature.properties['route-name']}`, 'visibility', 'none')
+      routeNames.forEach((routeName) => {
+        setRouteVisibility(routeName, 'none')
       })
-      map.setLayoutProperty(`public-route-${route.name}`, 'visibility', 'visible')
+      setRouteVisibility(route.name, 'visible')
       return { isVisible: true, replaceSelection: true }
     } else {
       const isVisible = map.getLayoutProperty(`public-route-${route.name}`, 'visibility') === 'visible'
-      map.setLayoutProperty(`public-route-${route.name}`, 'visibility', isVisible ? 'none' : 'visible')
+      setRouteVisibility(route.name, isVisible ? 'none' : 'visible')
       return { isVisible: !isVisible, replaceSelection: false }
     }
   }
 
   const handleRouteClick = (route) => {
     if (route.public) {
-      const { isVisible, replaceSelection } = focusRoute(route)
+      const selection = focusRoute(route)
+      if (!selection) return
+
+      const { isVisible, replaceSelection } = selection
       setSelectedPublicRouteNames((currentSelection) => {
         const nextSelection = replaceSelection ? new Set() : new Set(currentSelection)
         if (isVisible) {
