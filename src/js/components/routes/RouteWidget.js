@@ -164,14 +164,14 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
   }
 
   const handleSwapLocations = () => {
+    const tempLocation = fromLocation;
+    setFromLocation(toLocation);
+    setToLocation(tempLocation);
+
     if (!fromLocation || !toLocation || !fromMarker || !toMarker) return;
 
     removeMarkerFromMap(fromMarker);
     removeMarkerFromMap(toMarker);
-
-    const tempLocation = fromLocation;
-    setFromLocation(toLocation);
-    setToLocation(tempLocation);
 
     const newFromMarker = addMarkerToMap(map, toMarker.getLngLat().toArray(), true);
     setFromMarker(newFromMarker);
