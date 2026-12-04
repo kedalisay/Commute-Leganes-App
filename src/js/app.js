@@ -720,8 +720,8 @@ const App = () => {
     )
 
     const styleUrl = theme === 'dark'
-      ? '/assets/osm_custom_dark_bright_commute_leganes.json'
-      : '/assets/osm_custom_bright_commute_leganes.json'
+      ? 'assets/osm_custom_dark_bright_commute_leganes.json'
+      : 'assets/osm_custom_bright_commute_leganes.json'
 
     if (CURRENT_MAP_THEME !== theme) {
       CURRENT_MAP_THEME = theme
