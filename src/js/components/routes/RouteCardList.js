@@ -109,7 +109,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
   return html`
     <section aria-labelledby="routes-heading" class="pb-8 overflow-x-hidden overflow-y-auto max-h-full h-full">
       <h2 id="routes-heading" class="sr-only">${getTranslation(language, 'chooseRoute')}</h2>
-      <form id="routes-form" class="h-full">
+      <form id="routes-form" class="h-full text-sm sm:text-base xl:text-sm">
         ${routes.some((route) => !route.public) ? html`
           <details class="mb-4 rounded-xl border border-(--border-default) bg-(--bg-surface) p-3">
             <summary class="cursor-pointer font-semibold">${getTranslation(language, 'filterRoutes')} (${filteredRoutes.length}/${routes.length})</summary>

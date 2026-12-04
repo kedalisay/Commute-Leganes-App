@@ -223,7 +223,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
             <svg class="stroke-(--brand-primary) stroke-4  absolute top-[50%] left-1 -translate-y-[50%]" width="25" height="25" xmlns="http://www.w3.org/2000/svg">
               <circle r="10" cx="12.5" cy="12.5" fill="none"/>
             </svg>
-            <input id="fromLocationInput" onInput=${handleFromInput} onKeyDown=${(event) => handleCoordinateKeyDown(event, true)} type="text" name="from" placeholder=${t('whereFrom')} value=${getLocationName(fromLocation)} class="bg-(${isRouteWidgetInert ? '--bg-subtle' : '--bg-surface'}) border border-(--border-default) rounded-lg p-2 pl-8 pr-8 w-full h-full" />
+            <input id="fromLocationInput" onInput=${handleFromInput} onKeyDown=${(event) => handleCoordinateKeyDown(event, true)} type="text" name="from" placeholder=${t('whereFrom')} value=${getLocationName(fromLocation)} class="bg-(${isRouteWidgetInert ? '--bg-subtle' : '--bg-surface'}) border border-(--border-default) rounded-lg p-2 pl-8 pr-8 w-full h-full text-sm sm:text-base xl:text-sm" />
             <button onClick=${chooseFromLocationOnMap} aria-label=${t('Choose starting location')} class="absolute top-[50%] right-2 -translate-y-[50%]" type="button">
               <svg class="fill-(--brand-secondary)" width="20" xmlns="http://www.w3.org/2000/svg" height="20" id="screenshot-f2a02e6b-c442-80ce-8008-f65e49d9b426" viewBox="-2324.782 -1538.234 20 20" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
                 <g id="shape-f2a02e6b-c442-80ce-8008-f65e49d9b426" style="fill:#000000" width="24" height="24" rx="0" ry="0">
@@ -247,7 +247,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
             <svg class="fill-(--brand-secondary) absolute top-[50%] left-1 -translate-y-[50%]" width="25" height="25" xmlns="http://www.w3.org/2000/svg">
               <circle r="12" cx="12.5" cy="12.5"/>
             </svg>
-            <input id="toLocationInput" onInput=${handleToInput} onKeyDown=${(event) => handleCoordinateKeyDown(event, false)} type="text" name="to" placeholder=${t('whereTo')} value=${getLocationName(toLocation)} class="bg-(${isRouteWidgetInert ? '--bg-subtle' : '--bg-surface'}) border border-(--border-default) rounded-lg p-2 pl-8 pr-8 w-full h-full" />
+            <input id="toLocationInput" onInput=${handleToInput} onKeyDown=${(event) => handleCoordinateKeyDown(event, false)} type="text" name="to" placeholder=${t('whereTo')} value=${getLocationName(toLocation)} class="bg-(${isRouteWidgetInert ? '--bg-subtle' : '--bg-surface'}) border border-(--border-default) rounded-lg p-2 pl-8 pr-8 w-full h-full text-sm sm:text-base xl:text-sm" />
             <button onClick=${chooseToLocationOnMap} aria-label=${t('Choose destination location')} class="absolute top-[50%] right-2 -translate-y-[50%]" type="button">
               <svg class="fill-(--brand-secondary)" width="20" xmlns="http://www.w3.org/2000/svg" height="20" id="screenshot-f2a02e6b-c442-80ce-8008-f65e49d9b426" viewBox="-2324.782 -1538.234 20 20" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
                 <g id="shape-f2a02e6b-c442-80ce-8008-f65e49d9b426" style="fill:#000000" width="24" height="24" rx="0" ry="0">

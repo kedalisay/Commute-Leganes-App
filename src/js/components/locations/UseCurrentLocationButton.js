@@ -22,7 +22,7 @@ const UseCurrentLocationButton = ({onClick, language = 'English', foregroundFill
         </g>
       </svg>
       <div class="flex flex-col gap-1">
-        <p class="text-lg sm:text-xl font-bold font-display text-left">${label}</p>
+        <p class="text-lg sm:text-xl font-bold font-display text-left xl:text-base">${label}</p>
       </div>
     </button>
     <hr class="border border-(--border-default) xl:hidden" />

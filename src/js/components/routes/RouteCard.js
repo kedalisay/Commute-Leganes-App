@@ -16,8 +16,8 @@ const RouteCard = ({route, selected, onClick}) => {
       onClick=${onClick}
     >
       <div class="flex flex-row flex-nowrap gap-2 w-full">
-        <h3 class="text-lg sm:text-xl font-bold font-display text-(${selected ? '--text-primary' : '--text-secondary'}) text-left basis-1/2 sm:basis-4/6 inline-block">${route.name}</h3>
-        <div class="text-sm sm:text-base basis-1/2 sm:basis-2/6 flex flex-col gap-1 items-end justify-center">
+        <h3 class="text-lg sm:text-xl font-bold font-display text-(${selected ? '--text-primary' : '--text-secondary'}) text-left basis-1/2 sm:basis-4/6 inline-block xl:text-base xl:basis-3/6">${route.name}</h3>
+        <div class="text-sm sm:text-base basis-1/2 sm:basis-2/6 flex flex-col gap-1 items-end justify-center xl:text-sm xl:basis-3/6">
           ${fare !== null && fare !== undefined ? html`<data class="route-card-fare text-right text-(${selected ? '--text-primary' : '--text-secondary'})" value="${fare}"><b>₱${fare}</b></data>` : null}
           ${duration !== null && duration !== undefined
             ? html`<time class="route-card-duration text-right text-(${selected ? '--text-primary' : '--text-secondary'})"><b>${duration} minute${duration !== 1 ? 's' : ''}</b></time>`
