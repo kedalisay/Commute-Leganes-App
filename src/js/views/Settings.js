@@ -82,7 +82,7 @@ const Settings = ({
   const setToContactUsView = () => setViewMode('contact-us')
 
   return html`
-    <section aria-hidden=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} inert=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} id="settings" class="z-3 absolute top-0 ${drawerMode !== 'settings' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out">
+    <section aria-hidden=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} inert=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} id="settings" class="z-3 absolute top-0 ${drawerMode !== 'settings' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${drawerMode !== 'settings' || viewMode !== 'settings' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
       <h2 class="mt-15 mb-4 text-2xl font-bold font-display">${t('settings')}</h2>
       <${BackButton} onClick=${hideSettings} label=${t('closeSettings')} />
       <form class="mt-4">

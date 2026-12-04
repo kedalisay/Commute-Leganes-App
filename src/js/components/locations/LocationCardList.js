@@ -83,7 +83,7 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
     <section aria-labelledby="locations-heading" class="pb-8 overflow-y-auto max-h-full">
       <h2 id="locations-heading" class="sr-only">${getTranslation(language, 'chooseLocation')}</h2>
       <form id="locations-form">
-        <fieldset class="flex flex-col gap-1 w-full">
+        <fieldset class="flex flex-col gap-1 w-full xl:gap-3">
         <${UseCurrentLocationButton} language=${language} onClick=${() => useCurrentLocation()} />
         <${ChooseOnMapButton} language=${language} onClick=${chooseOnMap}/>
         ${locations.map((location) => 

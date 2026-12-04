@@ -196,9 +196,9 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
 const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHistoryClick, foregroundFill = 'var(--text-primary)' }) => {
   const t = (key) => getTranslation(language, key)
   return html`
-    <section aria-hidden=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} inert=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} id="app-buttons" class="absolute top-30 z-1 right-4 flex flex-col gap-3 w-[35px] bg-transparent">
+    <section aria-hidden=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} inert=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} id="app-buttons" class="absolute top-30 z-1 right-4 flex flex-col gap-3 w-[35px] bg-transparent xl:top-35 xl:right-3 xl:w-auto xl:flex-row xl:gap-2">
       <h2 class="sr-only">App Buttons</h2>
-      <button aria-label=${t('openSettings')} onClick=${onSettingsClick} class="${drawerMode === 'settings' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all">
+      <button aria-label=${t('openSettings')} onClick=${onSettingsClick} class="${drawerMode === 'settings' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all ${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? 'xl:bg-(--bg-subtle)' : ''}">
         <svg width="22" xmlns="http://www.w3.org/2000/svg" height="22" id="screenshot-53f07293-9876-8096-8008-ad032f479751" viewBox="-1564.2 -1177.5 30 32" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
           <g id="shape-53f07293-9876-8096-8008-ad032f479751" style="fill:#000000" width="22" height="22" rx="0" ry="0">
             <g id="shape-53f07293-9876-8096-8008-ad032f479752" style="display:none">
@@ -216,7 +216,7 @@ const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHi
           </g>
         </svg>
       </button>
-      <button aria-label=${t('showPublicRoutes')} onClick=${onRoutesClick} class="${drawerMode === 'routes-public' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all">
+      <button aria-label=${t('showPublicRoutes')} onClick=${onRoutesClick} class="${drawerMode === 'routes-public' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all ${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? 'xl:bg-(--bg-subtle)' : ''}">
         <svg width="18" xmlns="http://www.w3.org/2000/svg" height="18" id="screenshot-53f07293-9876-8096-8008-ad032f47974c" viewBox="-1565.854 -1132 30 30" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
           <g id="shape-53f07293-9876-8096-8008-ad032f47974c" style="fill:#000000" width="18" height="18" rx="0" ry="0">
             <g id="shape-53f07293-9876-8096-8008-ad032f47974d" style="display:none">
@@ -234,7 +234,7 @@ const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHi
           </g>
         </svg>
       </button>
-      <button aria-label=${t('searchHistory')} onClick=${onHistoryClick} class="${drawerMode === 'routes-history' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all">
+      <button aria-label=${t('searchHistory')} onClick=${onHistoryClick} class="${drawerMode === 'routes-history' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all ${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? 'xl:bg-(--bg-subtle)' : ''}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke=${foregroundFill} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
