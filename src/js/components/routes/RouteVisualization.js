@@ -87,7 +87,7 @@ const RouteVisualization = ({ route, selected }) => {
   let hopOnX = null
   let hopOffX = null
   const commuteMode = route.mode
-  const commuteColor = layers.publicRoute?.properties?.stroke || HOP_COLOR
+  const commuteColor = layers.publicRoute?.properties?.stroke || START_COLOR
 
   if (commuteMode !== 'walk' && layers.commutePath) {
     const commute = getWeight(layers.commutePath)
