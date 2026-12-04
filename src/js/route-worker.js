@@ -404,7 +404,7 @@ const findRoutes = (fromLocation, toLocation) => {
   )
   if (walkingRoute) directRoutes.push(walkingRoute)
 
-  return [...directRoutes, ...transferRoutes].sort((a, b) => (a.total_duration + a.total_transfers) - (b.total_duration + b.total_transfers))
+  return [...directRoutes, ...transferRoutes].sort((a, b) => a.mode === 'walk' || b.mode === 'walk' ? (a.total_duration + a.total_transfers) - (b.total_duration + b.total_transfers) : (a.total_duration + a.total_transfers + a.fare) - (b.total_duration + b.total_transfers + b.fare))
 }
 
 self.onmessage = (event) => {
