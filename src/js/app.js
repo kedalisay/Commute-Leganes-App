@@ -480,6 +480,13 @@ const App = () => {
     routeHistoryRef.current = routeHistory
   }, [routeHistory])
 
+  const clearRouteResults = () => {
+    routesRef.current = []
+    selectedRouteIdRef.current = null
+    setRoutes([])
+    setSelectedRouteId(null)
+  }
+
   const selectRoute = (routeId) => {
     if (!routeId) return
 
@@ -494,6 +501,7 @@ const App = () => {
     })
 
     setSelectedRouteId(routeId)
+    selectedRouteIdRef.current = routeId
   }
 
   const setPublicRoutesVisibility = (visible) => {
@@ -626,8 +634,7 @@ const App = () => {
 
       if (error) {
         console.error('Unable to build route chain:', error)
-        setRoutes([])
-        setSelectedRouteId(null)
+        clearRouteResults()
         if (shouldShowRouteResults()) {
           setDrawerToRoutes()
           openDrawer()
@@ -636,8 +643,7 @@ const App = () => {
       }
 
       if (routeResults.length === 0) {
-        setRoutes([])
-        setSelectedRouteId(null)
+        clearRouteResults()
         if (shouldShowRouteResults()) {
           setDrawerToRoutes()
           openDrawer()
@@ -669,6 +675,8 @@ const App = () => {
         setRouteLayerVisibility(MAP, route.layerIds, route.id === firstRoute.id)
       })
 
+      routesRef.current = nextRoutes
+      selectedRouteIdRef.current = firstRoute.id
       setRoutes(nextRoutes)
       setSelectedRouteId(firstRoute.id)
       if (shouldShowRouteResults()) {
@@ -680,7 +688,7 @@ const App = () => {
     worker.onerror = (event) => {
       console.error('Route worker failed:', event.message)
       setIsFindingRoutes(false)
-      setRoutes([])
+      clearRouteResults()
       if (shouldShowRouteResults()) {
         setDrawerToRoutes()
         openDrawer()
@@ -695,18 +703,16 @@ const App = () => {
 
   const findRoute = () => {
     removeRouteLayers(MAP, 'route')
-    setSelectedRouteId(null)
+    clearRouteResults()
     routeResultsAvailableRef.current = false
     activeSearchRef.current = null
 
     if (!fromMarker || !toMarker || fromLocation === '' || toLocation === '') {
-      setRoutes([])
       setIsFindingRoutes(false)
       return
     }
 
     routeResultsAvailableRef.current = true
-    setRoutes([])
     setIsFindingRoutes(true)
     setDrawerToRoutes()
     openDrawer()
@@ -756,22 +762,25 @@ const App = () => {
       : 'assets/osm_custom_bright_commute_leganes.json'
 
     if (CURRENT_MAP_THEME !== theme) {
+      const routesToRestore = routesRef.current
+        .filter((route) => route.layers)
+        .map((route) => ({ id: route.id, layers: route.layers }))
+      const selectedRouteToRestore = selectedRouteIdRef.current
       CURRENT_MAP_THEME = theme
       MAP.once('style.load', () => {
-        void addGateIcon(MAP)
+        void addMapIcons(MAP)
         hydrateAppMapLayers(MAP)
         setPublicRoutesVisibility(publicRoutesVisibleRef.current)
-        routesRef.current.forEach((route) => {
-          if (!route.layers) return
+        routesToRestore.forEach((route) => {
           const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
           setRouteLayerVisibility(
             MAP,
             mapLayerState.layerIds,
-            route.id === selectedRouteIdRef.current,
+            route.id === selectedRouteToRestore,
           )
         })
       })
-      MAP.setStyle(styleUrl)
+      MAP.setStyle(styleUrl, { diff: false })
     }
   }, [draftSettings.theme])
 
