@@ -38,6 +38,32 @@ const keepMarkerOnMapCentered = (map, marker) => {
   return stopMarkerCentering;
 }
 
+const cancelMapLocationSelection = ({
+  map,
+  pendingLocationSelection,
+  stopMarkerCentering,
+  setFromMarker,
+  setToMarker,
+}) => {
+  const selection = pendingLocationSelection?.current
+  if (stopMarkerCentering?.current) {
+    stopMarkerCentering.current()
+    stopMarkerCentering.current = null
+  }
+  if (!selection) return
+
+  removeMarkerFromMap(selection.marker)
+  if (selection.previousMarker) selection.previousMarker.addTo(map)
+
+  if (selection.isFromLocation) {
+    setFromMarker(selection.previousMarker)
+  } else {
+    setToMarker(selection.previousMarker)
+  }
+
+  pendingLocationSelection.current = null
+}
+
 const chooseLocationOnMap = ({
   map,
   isFromLocation,
@@ -45,31 +71,35 @@ const chooseLocationOnMap = ({
   setFromMarker,
   toMarker,
   setToMarker,
+  pendingLocationSelection,
   stopMarkerCentering,
   setDrawerToLocationActions,
   openDrawer,
 }) => {
+  if (pendingLocationSelection?.current) {
+    cancelMapLocationSelection({
+      map,
+      pendingLocationSelection,
+      stopMarkerCentering,
+      setFromMarker,
+      setToMarker,
+    })
+  }
+
   const coords = map.getCenter().toArray()
   const marker = addMarkerToMap(map, coords, isFromLocation)
+  const previousMarker = isFromLocation ? fromMarker : toMarker
 
   if (isFromLocation) {
-    removeMarkerFromMap(fromMarker)
+    removeMarkerFromMap(previousMarker)
     setFromMarker(marker)
   } else {
-    removeMarkerFromMap(toMarker)
+    removeMarkerFromMap(previousMarker)
     setToMarker(marker)
   }
 
-  if (stopMarkerCentering?.current) {
-    stopMarkerCentering.current()
-    stopMarkerCentering.current = null
-  } 
-
-  if (stopMarkerCentering) {
-    stopMarkerCentering.current = keepMarkerOnMapCentered(map, marker)
-  } else {
-    keepMarkerOnMapCentered(map, marker)
-  }
+  pendingLocationSelection.current = { marker, previousMarker, isFromLocation }
+  stopMarkerCentering.current = keepMarkerOnMapCentered(map, marker)
 
   setDrawerToLocationActions()
   openDrawer()
@@ -179,32 +209,34 @@ const addRouteLayers = (map, routeId, layers) => {
     },
   })
 
-  map.addLayer({
-    id: layerIds.commutePath,
-    type: 'line',
-    source: sourceIds.commutePath,
-    layout: {
-      'line-join': 'round',
-      'line-cap': 'round',
-    },
-    paint: {
-      'line-color': [
-        'coalesce',
-        ['get', 'stroke'],
-        layers.publicRoute.properties.stroke,
-      ],
-      'line-width': [
-        'coalesce',
-        ['get', 'strokeWidth'],
-        layers.publicRoute.properties['stroke-width'],
-      ],
-      'line-opacity': [
-        'coalesce',
-        ['get', 'strokeOpacity'],
-        layers.publicRoute.properties['stroke-opacity'],
-      ],
-    },
-  })
+  if (layers.publicRoute) {
+    map.addLayer({
+      id: layerIds.commutePath,
+      type: 'line',
+      source: sourceIds.commutePath,
+      layout: {
+        'line-join': 'round',
+        'line-cap': 'round',
+      },
+      paint: {
+        'line-color': [
+          'coalesce',
+          ['get', 'stroke'],
+          layers.publicRoute.properties.stroke,
+        ],
+        'line-width': [
+          'coalesce',
+          ['get', 'strokeWidth'],
+          layers.publicRoute.properties['stroke-width'],
+        ],
+        'line-opacity': [
+          'coalesce',
+          ['get', 'strokeOpacity'],
+          layers.publicRoute.properties['stroke-opacity'],
+        ],
+      },
+    })
+  }
 
   map.addLayer({
     id: layerIds.startPoint,
@@ -214,18 +246,6 @@ const addRouteLayers = (map, routeId, layers) => {
       'circle-color': '#ffffff',
       'circle-radius': 6,
       'circle-stroke-color': '#0b38a8',
-      'circle-stroke-width': 4,
-    }
-  })
-
-  map.addLayer({
-    id: layerIds.endPoint,
-    type: 'circle',
-    source: sourceIds.endPoint,
-    paint: {
-      'circle-color': '#D50A0A',
-      'circle-radius': 6,
-      'circle-stroke-color': '#D50A0A',
       'circle-stroke-width': 4,
     }
   })
@@ -281,6 +301,18 @@ const addRouteLayers = (map, routeId, layers) => {
       'circle-radius': 6,
       'circle-stroke-color': '#ffffff',
       'circle-stroke-width': 2,
+    }
+  })
+
+  map.addLayer({
+    id: layerIds.endPoint,
+    type: 'circle',
+    source: sourceIds.endPoint,
+    paint: {
+      'circle-color': '#D50A0A',
+      'circle-radius': 6,
+      'circle-stroke-color': '#D50A0A',
+      'circle-stroke-width': 4,
     }
   })
 
@@ -393,6 +425,7 @@ export {
   removeMarkerFromMap, 
   centerMarkerOnMap, 
   keepMarkerOnMapCentered,
+  cancelMapLocationSelection,
   chooseLocationOnMap,
   addRouteLayers,
   removeRouteLayers,

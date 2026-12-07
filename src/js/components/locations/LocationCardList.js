@@ -1,14 +1,14 @@
-import html from '../html.js'
+import html from '../../html.js'
 
 import UseCurrentLocationButton from './UseCurrentLocationButton.js'
 import ChooseOnMapButton from './ChooseOnMapButton.js'
 import LocationCard from './LocationCard.js'
 
-import { getGeolocation } from '../utils/Geolocation.js'
-import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../utils/MapLibreGL.js'
-import { getTranslation } from '../i18n.js'
+import { getGeolocation } from '../../utils/Geolocation.js'
+import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../utils/MapLibreGL.js'
+import { getTranslation } from '../../i18n.js'
 
-const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarker, stopMarkerCentering, locations, setDrawerToLocationActions, openDrawer, closeDrawer, deviceLocation, setDeviceLocation, isFromLocationFocused, setFromLocation, isToLocationFocused, setToLocation, language }) => {  
+const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarker, stopMarkerCentering, pendingMapSelection, locations, setDrawerToLocationActions, openDrawer, closeDrawer, deviceLocation, setDeviceLocation, isFromLocationFocused, setFromLocation, isToLocationFocused, setToLocation, language }) => {
   const useCurrentLocation = async () => {
     const coords = await getGeolocation()
     if (!coords) {
@@ -52,6 +52,7 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
       setFromMarker,
       toMarker,
       setToMarker,
+      pendingLocationSelection: pendingMapSelection,
       stopMarkerCentering,
       setDrawerToLocationActions,
       openDrawer: openDrawer,
@@ -82,7 +83,7 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
     <section aria-labelledby="locations-heading" class="pb-8 overflow-y-auto max-h-full">
       <h2 id="locations-heading" class="sr-only">${getTranslation(language, 'chooseLocation')}</h2>
       <form id="locations-form">
-        <fieldset class="flex flex-col gap-1 w-full">
+        <fieldset class="flex flex-col gap-3 w-full">
         <${UseCurrentLocationButton} language=${language} onClick=${() => useCurrentLocation()} />
         <${ChooseOnMapButton} language=${language} onClick=${chooseOnMap}/>
         ${locations.map((location) => 

@@ -1,6 +1,6 @@
 import html from '../html.js'
 import { getTranslation } from '../i18n.js'
-import RouteLoading from '../components/RouteLoading.js'
+import RouteLoading from '../components/routes/RouteLoading.js'
 
 const Loading = ({ isLoading, language = 'English' , theme = 'light'}) => html`
   <div

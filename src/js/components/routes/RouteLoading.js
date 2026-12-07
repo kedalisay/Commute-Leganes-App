@@ -1,4 +1,4 @@
-import html from '../html.js'
+import html from '../../html.js'
 
 const RouteLoading = ({ title, subtitle }) => html`
   <div class="flex h-full min-h-[215px] flex-col items-center justify-center gap-4 px-6 text-center" role="status" aria-live="polite">

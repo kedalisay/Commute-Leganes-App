@@ -14,14 +14,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+None.
+
+## Released
+
 ### [0.2.0]-beta.1
 
 #### Added
 
-- E-trike commute routes
-- Desktop optimization
+- Desktop responsiveness
+- Route search history
+- Route filtering
+- Walking route
 
-## Released
+#### Refactored
+
+- Route calculation and sorting
+
+#### Fixed
+
+- Draggable Drawer for mobile devices
+- Font sizes for mobile and desktop devices
+- Styling inconsistencies on hover and focused states
+- Data preservation issues when switching themes and drawer states
+
+
 
 ### [0.1.1]-beta.1
 

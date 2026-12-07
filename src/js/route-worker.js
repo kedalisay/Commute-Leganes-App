@@ -109,6 +109,14 @@ const getRouteFare = (route, distance) => {
   return { amount: fare.amount, mode: fare.mode }
 }
 
+const getTotalDistance = (walkingDistance, commuteDistance = 0) => (
+  (walkingDistance + commuteDistance).toPrecision(2)
+)
+
+const getTotalDuration = (walkingDistance, commuteDistance = 0) => (
+  Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60)
+)
+
 const buildRoute = (routeId, routeName, fromPoint, toPoint, route, terminal, terminalIsHopOn) => {
   const terminalCoordinates = terminal?.geometry?.coordinates
   if (!Array.isArray(terminalCoordinates)) return null
@@ -125,24 +133,16 @@ const buildRoute = (routeId, routeName, fromPoint, toPoint, route, terminal, ter
   const geojsonCommutePath = pathToGeoJSONSafe(commutePath)
   if (!geojsonPathToHopOn || !geojsonPathToDropoff || !geojsonCommutePath) return null
 
-  const fares = Array.isArray(route.properties['route-fare']) ? route.properties['route-fare'] : []
-  let fare = fares.find((candidate) => candidate.type !== 'per succeeding kilometer') || fares[0]
-  if (!fare) return null
+  const fare = getRouteFare(route, commutePath.weight)
   const walkingDistance = hopOn.path.weight + dropoff.path.weight
   const commuteDistance = commutePath.weight
-  const succeedingFare = fares.find((candidate) => candidate.type === 'per succeeding kilometer')
-  if (fare.mode === 'jeepney' && commuteDistance > 4
-    && fare.type === 'first 4 kilometers'
-    && succeedingFare) {
-    fare = { ...fare, amount: fare.amount + Math.ceil(commuteDistance - 4) * succeedingFare.amount }
-  }
 
   return {
     id: routeId,
     name: routeName,
     public: false,
-    total_distance: (walkingDistance + commuteDistance).toPrecision(2),
-    total_duration: Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60),
+    total_distance: getTotalDistance(walkingDistance, commuteDistance),
+    total_duration: getTotalDuration(walkingDistance, commuteDistance),
     total_transfers: 0,
     fare: fare.amount,
     mode: fare.mode,
@@ -286,8 +286,8 @@ const buildRouteChain = (routeSequence, fromPoint, toPoint, getTransfer) => {
     id: '',
     name: '',
     public: false,
-    total_distance: (walkingDistance + commuteDistance).toPrecision(2),
-    total_duration: Math.round(walkingDistance / 5 * 60) + Math.round(commuteDistance / 40 * 60),
+    total_distance: getTotalDistance(walkingDistance, commuteDistance),
+    total_duration: getTotalDuration(walkingDistance, commuteDistance),
     total_transfers: routeSequence.length - 1,
     fare,
     mode: modes.join(', '),
@@ -315,6 +315,35 @@ const buildRouteChain = (routeSequence, fromPoint, toPoint, getTransfer) => {
   }
 }
 
+const buildWalkingRoute = (fromPoint, toPoint) => {
+  const path = pathfinder.findPath(fromPoint, toPoint)
+  if (!path) return null
+  const geojsonPath = pathToGeoJSONSafe(path)
+  if (!geojsonPath) return null
+  const distance = path.weight
+  return {
+    id: 'route-walking',
+    name: 'Walking',
+    public: false,
+    total_distance: getTotalDistance(distance),
+    total_duration: getTotalDuration(distance),
+    total_transfers: 0,
+    fare: 0,
+    mode: 'walk',
+    layers: {
+      pathToHopOn: geojsonPath,
+      startPoint: { type: 'Feature', properties: {}, geometry: fromPoint.geometry },
+      endPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      hopOnPoint: { type: 'Feature', properties: {}, geometry: fromPoint.geometry },
+      hopOffPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      terminalPoint: { type: 'Feature', properties: {}, geometry: toPoint.geometry },
+      commutePath: geojsonPath,
+      pathToDropoff: geojsonPath,
+      publicRoute: null,
+    },
+  }
+}
+
 const findRoutes = (fromLocation, toLocation) => {
   const fromCoords = getCoordinates(fromLocation)
   const toCoords = getCoordinates(toLocation)
@@ -329,7 +358,6 @@ const findRoutes = (fromLocation, toLocation) => {
   const toVertexCoords = getVertexCoordinates(closestToVertex)
   const routeFromBarangay = getRouteForBarangay(fromBarangay, publicRoutes)
   const routeToBarangay = getRouteForBarangay(toBarangay, publicRoutes)
-  if (routeFromBarangay.length === 0 && routeToBarangay.length === 0) return []
 
   const originRoutes = routeFromBarangay.flatMap((route) => getTerminalPoints(route, terminals).map((terminal) => ({
     route, terminal, terminalIsHopOn: false,
@@ -338,7 +366,6 @@ const findRoutes = (fromLocation, toLocation) => {
     route, terminal, terminalIsHopOn: true,
   })))
   const routeCandidates = [...originRoutes, ...destinationRoutes]
-  if (routeCandidates.length === 0) return []
 
   const closestTerminals = routeCandidates.flatMap(({ route, terminal, terminalIsHopOn }) => {
     const closestVertex = getClosestVertex(terminal.geometry.coordinates, pathEdges)
@@ -371,7 +398,13 @@ const findRoutes = (fromLocation, toLocation) => {
     }
   }).filter(Boolean)
 
-  return [...directRoutes, ...transferRoutes].sort((a, b) => a.total_duration - b.total_duration)
+  const walkingRoute = buildWalkingRoute(
+    { type: 'Point', geometry: { type: 'Point', coordinates: fromVertexCoords } },
+    { type: 'Point', geometry: { type: 'Point', coordinates: toVertexCoords } },
+  )
+  if (walkingRoute) directRoutes.push(walkingRoute)
+
+  return [...directRoutes, ...transferRoutes].sort((a, b) => a.mode === 'walk' || b.mode === 'walk' ? (a.total_duration + a.total_transfers) - (b.total_duration + b.total_transfers) : (a.total_duration + a.total_transfers + a.fare) - (b.total_duration + b.total_transfers + b.fare))
 }
 
 self.onmessage = (event) => {

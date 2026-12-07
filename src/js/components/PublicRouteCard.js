@@ -6,11 +6,12 @@ import Jeepney from './icons/Jeepney.js'
 import Tricycle from './icons/Tricycle.js'
 
 
-const TricycleEntry = ({route_color, fare}) => {
+
+const TricycleEntry = ({route_color, selected, fare}) => {
   return html`
     <div class="flex flex-col gap-1 items-end justify-start">
       <${Tricycle} width="40" height="40" backgroundFill="${route_color}" />
-      <strong class="text-right">Tricycle</strong>
+      <strong class="mode-name text-right text-(${selected ? '--text-primary' : '--text-secondary'})">Tricycle</strong>
       ${fare.length > 0 ? fare.map(fareEntry => {
         if (fareEntry.mode === 'tricycle') {
           return html`
@@ -22,11 +23,11 @@ const TricycleEntry = ({route_color, fare}) => {
   `
 }
 
-const JeepneyEntry = ({route_color, fare}) => {
+const JeepneyEntry = ({route_color, selected, fare}) => {
   return html`
     <div class="flex flex-col gap-1 items-end justify-start">
       <${Jeepney} width="40" height="40" backgroundFill="${route_color}" />
-      <strong class="text-right">Jeepney</strong>
+      <strong class="mode-name text-right text-(${selected ? '--text-primary' : '--text-secondary'})">Jeepney</strong>
       ${fare.length > 0 ? fare.map(fareEntry => {
         if (fareEntry.mode === 'jeepney') {
           return html`
@@ -38,15 +39,12 @@ const JeepneyEntry = ({route_color, fare}) => {
   `
 }
 
-const PublicRouteCard = ({route, onClick}) => {
-  const inputId = `public-route-${route.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-
+const PublicRouteCard = ({route, selected, onClick}) => {
   return html`
-    <input class="sr-only relative" type="checkbox" name="public-route" id=${inputId} value=${route.name} />
-    <label for=${inputId} class="flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) w-full cursor-pointer" onClick=${onClick}>
+    <button type="button" aria-pressed=${selected} class="public-route-card-item flex flex-col gap-2 p-4 bg-(--bg-surface) border-[3px] border-(--border-default) rounded-3xl text-(--text-secondary) text-left w-full cursor-pointer" onClick=${onClick}>
       <div class="flex flex-row flex-nowrap gap-2 w-full">
         <div class="basis-2/3 sm:basis-5/6 flex flex-col gap-1 items-start">
-          <h3 class="text-xl font-bold font-display text-left inline-block">${route.name}</h3>
+          <h3 class="text-lg sm:text-xl xl:text-base text-(${selected ? '--text-primary' : '--text-secondary'}) font-bold font-display text-left inline-block">${route.name}</h3>
           <data value="${route.total_distance}"> 
             <${Distance} classNames="mr-2" width="30" height="30" foregroundFill="var(--text-secondary)" />
             ${route.total_distance} kilometer${route.total_distance !== 1 ? 's' : ''}
@@ -60,11 +58,11 @@ const PublicRouteCard = ({route, onClick}) => {
           </ol>
         </div>
         <div class="basis-1/3 sm:basis-1/6 flex flex-row flex-wrap content-start gap-4 items-start justify-end">
-            ${route.mode_of_transport.includes('tricycle') ? html`<${TricycleEntry} route_color=${route.color} fare=${route.fare} />` : ''}
-            ${route.mode_of_transport.includes('jeepney') ? html`<${JeepneyEntry} route_color=${route.color} fare=${route.fare} />` : ''}
+            ${route.mode_of_transport.includes('tricycle') ? html`<${TricycleEntry} route_color=${route.color} selected=${selected} fare=${route.fare} />` : ''}
+            ${route.mode_of_transport.includes('jeepney') ? html`<${JeepneyEntry} route_color=${route.color} selected=${selected} fare=${route.fare} />` : ''}
         </div>
       </div>
-    </label>
+    </button>
   `
 }
 

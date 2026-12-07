@@ -12,17 +12,13 @@ const Drawer = ({
   isLoading = false,
   loadingContent = null,
 }) => {
-  // a drawer component that slides up from the bottom of the screen
-  // it has a handle that can be used to drag the drawer up and down
-  // the close buttons are inserted via children, so that the drawer can be closed from within the drawer content
-  // with accessibility in mind, the drawer should be focusable and should trap focus within the drawer when open
-  // the drawer should also have a backdrop that dims the background when it's open
-
   const startY = useRef(0)
   const startHeight = useRef(0)
   const pointerId = useRef(null)
+  const touchStartY = useRef(null)
+  const touchStartHeight = useRef(0)
   const drawerRef = useRef(null)
-  const previouslyFocusedElement = useRef(null)
+  const canResize = ['locations', 'routes', 'routes-public', 'routes-history'].includes(drawerMode)
 
   useEffect(() => {
     const drawer = drawerRef.current
@@ -30,19 +26,60 @@ const Drawer = ({
 
     if (!isOpen) drawer.style.height = ''
 
-  //   if (isOpen) {
-  //     previouslyFocusedElement.current = document.activeElement
-  //     const firstFocusableElement = drawer.querySelector(
-  //       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-  //     )
-  //     ;(firstFocusableElement || drawer).focus()
-  //   } else {
-  //     if (previouslyFocusedElement.current && typeof previouslyFocusedElement.current.focus === 'function') {
-  //       previouslyFocusedElement.current.focus()
-  //     }
-  //     drawer.style.height = ''
-  //   }
   }, [isOpen])
+
+  useEffect(() => {
+    const drawer = drawerRef.current
+    if (!drawer) return
+
+    const onTouchStart = (event) => {
+      if (!isOpen || !canResize || event.touches.length !== 1) return
+
+      const target = event.target
+      if (!(target instanceof Element)) return
+
+      const handle = target.closest('[data-drawer-handle]')
+      const interactive = target.closest(
+        'button, a, input, select, textarea, [role="button"], [contenteditable="true"]',
+      )
+      const scrollable = target.closest('.overflow-y-auto')
+
+      if (!handle && (interactive || scrollable)) return
+
+      touchStartY.current = event.touches[0].clientY
+      touchStartHeight.current = drawer.offsetHeight
+    }
+
+    const onTouchMove = (event) => {
+      if (touchStartY.current === null || event.touches.length !== 1) return
+
+      event.preventDefault()
+      const deltaY = event.touches[0].clientY - touchStartY.current
+      drawer.style.height = `${touchStartHeight.current - deltaY}px`
+    }
+
+    const onTouchEnd = () => {
+      if (touchStartY.current === null) return
+
+      touchStartY.current = null
+      if (drawer.offsetHeight < 30) {
+        closeDrawer()
+        drawer.style.height = ''
+      }
+    }
+
+    drawer.addEventListener('touchstart', onTouchStart, { passive: true })
+    drawer.addEventListener('touchmove', onTouchMove, { passive: false })
+    drawer.addEventListener('touchend', onTouchEnd)
+    drawer.addEventListener('touchcancel', onTouchEnd)
+
+    return () => {
+      drawer.removeEventListener('touchstart', onTouchStart)
+      drawer.removeEventListener('touchmove', onTouchMove)
+      drawer.removeEventListener('touchend', onTouchEnd)
+      drawer.removeEventListener('touchcancel', onTouchEnd)
+    }
+  }, [canResize, closeDrawer, isOpen])
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
@@ -65,10 +102,22 @@ const Drawer = ({
   }
 
   const onPointerDown = (e) => {
+    if (e.pointerType === 'touch') return
+
+    const target = e.target
+    if (!isOpen || !canResize || !(target instanceof Element)) return
+
+    const handle = target.closest('[data-drawer-handle]')
+    const interactive = target.closest(
+      'button, a, input, select, textarea, [role="button"], [contenteditable="true"]',
+    )
+    const scrollable = target.closest('.overflow-y-auto')
+    if (!handle && (interactive || scrollable)) return
+
     startY.current = e.clientY
     startHeight.current = drawerRef.current.offsetHeight
     pointerId.current = e.pointerId
-    e.currentTarget.setPointerCapture(e.pointerId)
+    drawerRef.current.setPointerCapture(e.pointerId)
   }
 
   const onPointerMove = (e) => {
@@ -81,9 +130,11 @@ const Drawer = ({
   const onPointerUp = (e) => {
     if (e.pointerId !== pointerId.current) return
 
-    e.currentTarget.releasePointerCapture(e.pointerId)
+    if (drawerRef.current.hasPointerCapture(e.pointerId)) {
+      drawerRef.current.releasePointerCapture(e.pointerId)
+    }
     pointerId.current = null
-    if (drawerRef.current.offsetHeight < 100) {
+    if (drawerRef.current.offsetHeight < 30) {
       closeDrawer()
       drawerRef.current.style.height = ''
     }
@@ -92,7 +143,7 @@ const Drawer = ({
   const onHandleKeyDown = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      const minHeight = 200
+      const minHeight = 0
       const newHeight = Math.max(drawerRef.current.offsetHeight - 40, minHeight)
       drawerRef.current.style.height = `${newHeight}px`
       return
@@ -117,13 +168,13 @@ const Drawer = ({
     ? 'bg-black opacity-80 z-1 pointer-events-auto'
     : 'opacity-0 z-0 pointer-events-none'
 
-  if(!isOpen && (drawerMode === 'locations' || drawerMode === 'routes' || drawerMode === 'routes-public')) {
+  if(!isOpen && (drawerMode === 'locations' || drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history')) {
     setDrawerToDefault()
   }
 
   return html`
     <div id="drawer-wrapper">
-      <div onClick=${closeDrawer} aria-hidden=${!isOpen} class="${backdropClass} fixed inset-0 transition-all bg-(--color-gray-700)"></div>
+      <div onClick=${closeDrawer} aria-hidden=${!isOpen} class="${backdropClass} fixed inset-0 transition-all bg-(--color-gray-700) xl:hidden"></div>
       <div
         id="drawer"
         ref=${drawerRef}
@@ -134,17 +185,18 @@ const Drawer = ({
         aria-label=${label}
         tabIndex="-1"
         onKeyDown=${onKeyDown}
-        class="${drawerMode === 'locations'|| drawerMode === 'routes' || drawerMode === 'routes-public' ? 'pt-8 pl-8 pr-8' : 'p-8'} ${isOpen ? 'translate-y-0 z-3' : 'translate-y-full z-0'} fixed bottom-0 left-1/2 w-full max-w-[768px] ${drawerMode === 'routes' || drawerMode === 'routes-public' ? 'min-h-[215px]' : '' } ${drawerMode === 'locations' ? 'h-6/8' : drawerMode === 'routes' || drawerMode === 'routes-public' ? 'h-3/8' : ''} max-h-7/8 transition-transform -translate-x-1/2 rounded-t-2xl bg-(--bg-surface) border-t border-l border-r border-(--border-default)"
+        onPointerDown=${onPointerDown}
+        onPointerMove=${onPointerMove}
+        onPointerUp=${onPointerUp}
+        onPointerCancel=${onPointerUp}
+        class="${drawerMode === 'locations'|| drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'pt-8 pl-8 pr-8' : 'p-8'} ${isOpen ? 'translate-y-0 z-3' : 'translate-y-full z-0'} fixed bottom-0 left-1/2 w-full max-w-[768px] ${drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'min-h-[30px]' : '' } ${drawerMode === 'locations' ? 'h-6/8' : drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'h-3/8' : ''} overflow-auto max-h-7/8 transition-transform -translate-x-1/2 rounded-t-2xl bg-(--bg-surface) border-t border-l border-r border-(--border-default) xl:right-0 xl:bottom-0 xl:left-auto xl:w-1/5 xl:max-w-none ${drawerMode === 'locations' || drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'xl:h-6/8' : 'xl:h-auto'} xl:min-h-0 xl:max-h-6/8 xl:translate-y-0 xl:pt-4 xl:px-4 xl:rounded-none xl:border-l-0 xl:border-t-0 xl:bg-(--bg-canvas) ${isOpen ? 'xl:translate-x-0' : 'xl:translate-x-full'} overflow-y-hidden"
       >
         <button
           type="button"
+          data-drawer-handle
           aria-label="Resize drawer. Use Arrow Up to expand or Arrow Down to close."
-          class="${drawerMode === 'locations' || drawerMode === 'routes' || drawerMode === 'routes-public' ? 'block' : 'hidden'} absolute top-3 left-1/2 transform -translate-x-1/2 max-w-[100px] w-full h-[5px] bg-(--color-gray-700) rounded-full"
+          class="${drawerMode === 'locations' || drawerMode === 'routes' || drawerMode === 'routes-public' || drawerMode === 'routes-history' ? 'block' : 'hidden'} absolute top-3 left-1/2 transform -translate-x-1/2 max-w-[100px] w-full h-[5px] bg-(--color-gray-700) rounded-full xl:hidden"
           onKeyDown=${onHandleKeyDown}
-          onPointerDown=${onPointerDown}
-          onPointerMove=${onPointerMove}
-          onPointerUp=${onPointerUp}
-          onPointerCancel=${onPointerUp}
         ></button>
         ${isLoading ? loadingContent : children}
       </div>

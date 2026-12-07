@@ -17,6 +17,7 @@ There is no online information on all the existing commute routes within Leganes
 ## Features
 
 - View all commute routes under the jurisdiction of Leganes
+  - Supports tricycles and jeepneys
 - Route between two points within Leganes with consideration of commute routes 
 
 ## Data
