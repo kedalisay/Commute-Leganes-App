@@ -5,7 +5,7 @@ const UseCurrentLocationButton = ({onClick, language = 'English', foregroundFill
   const label = getTranslation(language, 'useCurrentLocation')
   return html`
     <button type="button" class="location-card-item flex flex-row items-center p-4 bg-(--bg-surface) text-(--text-primary) w-full cursor-pointer border-[3px] border-(--border-default) rounded-3xl" onClick=${onClick} aria-label="${label}">
-      <svg class="w-full max-w-[40px] h-full max-h-[40px] mr-4" width="40" xmlns="http://www.w3.org/2000/svg" height="40" id="screenshot-3a1341ad-8328-80f0-8008-c1e03ef5ae4b" viewBox="995 709 40 40" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
+      <svg class="w-[20px] h-[20px] sm:w-full sm:h-full max-w-[30px] max-h-[30px] mr-3" width="40" xmlns="http://www.w3.org/2000/svg" height="40" id="screenshot-3a1341ad-8328-80f0-8008-c1e03ef5ae4b" viewBox="995 709 40 40" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
         <g id="shape-3a1341ad-8328-80f0-8008-c1e03ef5ae4b" style="fill:#000000" width="24" height="24" rx="0" ry="0">
           <g id="shape-3a1341ad-8328-80f0-8008-c1e03ef5ae4c" style="display:none">
             <g class="fills" id="fills-3a1341ad-8328-80f0-8008-c1e03ef5ae4c">
@@ -22,7 +22,7 @@ const UseCurrentLocationButton = ({onClick, language = 'English', foregroundFill
         </g>
       </svg>
       <div class="flex flex-col gap-1">
-        <p class="text-lg sm:text-xl font-bold font-display text-left xl:text-base">${label}</p>
+        <p class="text-sm sm:text-base font-bold font-display text-left">${label}</p>
       </div>
     </button>
   `
