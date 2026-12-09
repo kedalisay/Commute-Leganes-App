@@ -1,4 +1,4 @@
-import { useState } from 'https://esm.sh/preact/hooks'
+import { useState } from 'preact/hooks'
 
 import html from '../html.js'
 

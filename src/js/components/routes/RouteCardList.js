@@ -1,6 +1,6 @@
 import html from '../../html.js'
 
-import { useEffect, useRef, useState } from 'https://esm.sh/preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import RouteCard from './RouteCard.js'
 import PublicRouteCard from '../PublicRouteCard.js'
 import { getTranslation } from '../../i18n.js'

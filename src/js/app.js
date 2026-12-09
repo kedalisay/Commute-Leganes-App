@@ -1,7 +1,7 @@
 import { Map, getVersion, setWorkerUrl } from 'maplibre-gl';
 import PathFinder  from "geojson-path-finder";
 
-import { useEffect, useState, useRef } from 'https://esm.sh/preact/hooks'
+import { useEffect, useState, useRef } from 'preact/hooks'
 
 import leganes_road_network_geojson from '../../dist/data/leganes_road_network.json'
 
