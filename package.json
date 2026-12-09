@@ -4,7 +4,7 @@
   "description": "Helping you find your way around Leganes, Iloilo.",
   "main": "main.js",
   "scripts": {
-    "tailwind":"npx tailwindcss -i src/css/input.css -o dist/tailwind.css --watch",
+    "tailwind": "npx tailwindcss -i src/css/input.css -o dist/tailwind.css --watch",
     "dev": "node dev.mjs",
     "build:tailwind": "npx @tailwindcss/cli -i src/css/input.css -o dist/tailwind.css --minify",
     "build:esbuild": "node build.mjs",
@@ -29,6 +29,8 @@
   "dependencies": {
     "@turf/turf": "^7.4.0",
     "geojson-path-finder": "^2.1.0",
-    "maplibre-gl": "^6.13.0"
+    "htm": "^3.1.1",
+    "maplibre-gl": "^6.13.0",
+    "preact": "^11.3.0"
   }
 }
