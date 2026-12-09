@@ -161,14 +161,22 @@ const hydrateAppMapLayers = (map) => {
   }
 }
 
+const fetchJson = async (url) => {
+  const response = await fetch(url)
+  if (!response.ok) {
+    throw new Error(`Unable to load ${url}: ${response.status} ${response.statusText}`)
+  }
+  return response.json()
+}
+
 const MAP_DATA_READY = new Promise((resolve, reject) => {
   MAP.on('load', async () => {
     try {
-      const publicRoutesData = await (await fetch('data/leganes_public_routes.json')).json()
+      const publicRoutesData = await fetchJson('data/leganes_public_routes.json')
       PUBLIC_ROUTES.geojson = publicRoutesData
       PUBLIC_ROUTES.features = publicRoutesData.features.sort((a, b) => a.properties['route-name'].localeCompare(b.properties['route-name'])).filter((feature) => feature.properties['public'] === true)
 
-      const barangaysData = await (await fetch('data/bgysubmuns-municity-603026000.0.01.json')).json()
+      const barangaysData = await fetchJson('data/bgysubmuns-municity-603026000.0.01.json')
       STATIC_BARANGAYS.features = barangaysData.features.map((feature) => {
         const barangayName = feature.properties.adm4_en
         const barangayGeometry = feature.geometry
@@ -183,7 +191,7 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
         }
       })
 
-      const terminalsData = await (await fetch('data/leganes_terminals.json')).json()
+      const terminalsData = await fetchJson('data/leganes_terminals.json')
       STATIC_TERMINALS.geojson = terminalsData
       STATIC_TERMINALS.features = terminalsData.features.map((feature) => {
         const terminalName = feature.properties['terminal-name']
@@ -195,7 +203,7 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
         }
       })
 
-      const locationsData = await (await fetch('data/leganes_locations.json')).json()
+      const locationsData = await fetchJson('data/leganes_locations.json')
       STATIC_LOCATIONS.features = locationsData.features.map((feature) => {
         const locationName = feature.properties['location-name']
         const locationCoordinates = feature.geometry.coordinates
@@ -633,6 +641,7 @@ const App = () => {
       !toCoords.every(Number.isFinite)
     ) {
       console.error('Unable to restore route search history entry:', entry.id)
+      alert('This saved route has invalid locations and could not be restored.')
       return
     }
 
