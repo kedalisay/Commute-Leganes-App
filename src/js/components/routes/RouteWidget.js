@@ -4,7 +4,7 @@ import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../
 import { getTranslation } from '../../i18n.js'
 import { getClosestVertex } from '../../utils/Route.js'
 
-const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, pendingMapSelection, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
+const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, pendingMapSelection, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, onLocationSelected, onLocationsSwapped, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
   const t = (key) => getTranslation(language, key)
   const locationHasMatchingName = (location, value) => location.toLocaleLowerCase().includes(value.toLocaleLowerCase())
   const getLocationName = (location) => typeof location === 'object' && location !== null ? location.name || '' : location || ''
@@ -33,10 +33,12 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
       setFromLocation(location)
       if (fromMarker) removeMarkerFromMap(fromMarker)
       setFromMarker(addMarkerToMap(map, coords, true))
+      onLocationSelected?.('origin', 'coordinates')
     } else {
       setToLocation(location)
       if (toMarker) removeMarkerFromMap(toMarker)
       setToMarker(addMarkerToMap(map, coords, false))
+      onLocationSelected?.('destination', 'coordinates')
     }
 
     map.flyTo({ center: coords })
@@ -167,6 +169,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
     const tempLocation = fromLocation;
     setFromLocation(toLocation);
     setToLocation(tempLocation);
+    onLocationsSwapped?.()
 
     if (!fromLocation || !toLocation || !fromMarker || !toMarker) return;
 

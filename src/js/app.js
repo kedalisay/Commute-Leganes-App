@@ -26,6 +26,13 @@ setWorkerUrl(new URL(`/src/js/maplibre-gl-worker.mjs?v=${getVersion()}`, import.
 
 const INITIAL_THEME = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
 let CURRENT_MAP_THEME = INITIAL_THEME
+const trackEvent = (eventName, eventData) => {
+  if (eventData) {
+    window.umami?.track?.(eventName, eventData)
+    return
+  }
+  window.umami?.track?.(eventName)
+}
 
 const MAP = new Map({
   container: 'map',
@@ -352,6 +359,7 @@ const App = () => {
     const coords = {
       'coords':MAP.getCenter().toArray()
     }
+    const isFromSelection = selection?.isFromLocation ?? isFromLocationFocused
 
     if (selection?.previousMarker) {
       removeMarkerFromMap(selection.previousMarker)
@@ -372,6 +380,11 @@ const App = () => {
     } else {
       setToLocationHandler(coords)
     }
+
+    trackEvent('location_selected', {
+      location_role: isFromSelection ? 'origin' : 'destination',
+      selection_method: 'map',
+    })
 
     setDrawerToDefault()
     closeDrawer()
@@ -424,6 +437,18 @@ const App = () => {
   }
 
   const saveSettings = () => {
+    if (draftSettings.language !== savedSettings.language) {
+      trackEvent('settings_changed', {
+        setting: 'language',
+        value: draftSettings.language,
+      })
+    }
+    if (draftSettings.theme !== savedSettings.theme) {
+      trackEvent('settings_changed', {
+        setting: 'theme',
+        value: draftSettings.theme,
+      })
+    }
     setSavedSettings(draftSettings)
     localStorage.setItem('language', draftSettings.language)
     localStorage.setItem('theme', draftSettings.theme)
@@ -489,6 +514,7 @@ const App = () => {
 
   const selectRoute = (routeId) => {
     if (!routeId) return
+    trackEvent('route_selected')
 
     routes.forEach((route) => {
       if (!route.layerIds) return
@@ -534,6 +560,7 @@ const App = () => {
   }
 
   const showPublicRoutes = () => {
+    trackEvent('public_routes_opened')
     const routeData = []
 
     PUBLIC_ROUTES.features.forEach((feature) => {
@@ -577,6 +604,7 @@ const App = () => {
   }
 
   const showRouteHistory = () => {
+    trackEvent('route_history_opened')
     setPublicRoutesVisibility(false)
     setDrawerToRouteHistory()
     openDrawer()
@@ -608,6 +636,7 @@ const App = () => {
       return
     }
 
+    trackEvent('route_history_item_selected')
     removeMarkerFromMap(fromMarker)
     removeMarkerFromMap(toMarker)
     setFromMarker(addMarkerToMap(MAP, fromCoords, true))
@@ -633,6 +662,7 @@ const App = () => {
       setIsFindingRoutes(false)
 
       if (error) {
+        trackEvent('route_search_completed', { outcome: 'error' })
         console.error('Unable to build route chain:', error)
         clearRouteResults()
         if (shouldShowRouteResults()) {
@@ -643,6 +673,10 @@ const App = () => {
       }
 
       if (routeResults.length === 0) {
+        trackEvent('route_search_completed', {
+          outcome: 'no_results',
+          route_count: 0,
+        })
         clearRouteResults()
         if (shouldShowRouteResults()) {
           setDrawerToRoutes()
@@ -653,6 +687,10 @@ const App = () => {
 
       const activeSearch = activeSearchRef.current
       if (activeSearch?.id === id) {
+        trackEvent('route_search_completed', {
+          outcome: 'found',
+          route_count: routeResults.length,
+        })
         const historyEntry = {
           id: `${Date.now()}-${id}`,
           fromLocation: activeSearch.fromLocation,
@@ -686,6 +724,9 @@ const App = () => {
     }
 
     worker.onerror = (event) => {
+      if (activeSearchRef.current?.id === routeRequestIdRef.current) {
+        trackEvent('route_search_completed', { outcome: 'error' })
+      }
       console.error('Route worker failed:', event.message)
       setIsFindingRoutes(false)
       clearRouteResults()
@@ -721,6 +762,7 @@ const App = () => {
     routeRequestIdRef.current = requestId
 
     if (!routeWorkerRef.current) {
+      trackEvent('route_search_completed', { outcome: 'error' })
       setIsFindingRoutes(false)
       setDrawerToRoutes()
       openDrawer()
@@ -873,6 +915,11 @@ const App = () => {
         openDrawer=${openDrawer} 
         closeDrawer=${closeDrawer}
         allLocations=${STATIC_LOCATIONS.features || []}
+        onLocationSelected=${(locationRole, selectionMethod) => trackEvent('location_selected', {
+          location_role: locationRole,
+          selection_method: selectionMethod,
+        })}
+        onLocationsSwapped=${() => trackEvent('route_swapped')}
         setLocations=${setLocations}
         fromLocation=${fromLocation}
         setFromLocation=${setFromLocationHandler}
@@ -933,6 +980,10 @@ const App = () => {
             closeDrawer=${closeDrawer} 
             deviceLocation=${deviceLocation}
             setDeviceLocation=${setDeviceLocation}
+            onLocationSelected=${(locationRole, selectionMethod) => trackEvent('location_selected', {
+              location_role: locationRole,
+              selection_method: selectionMethod,
+            })}
             isFromLocationFocused=${isFromLocationFocused} 
             setFromLocation=${setFromLocationHandler} 
             isToLocationFocused=${isToLocationFocused} 
@@ -942,7 +993,18 @@ const App = () => {
         ${drawerMode === 'locations-action' 
           ? html`<${ActionButtons} buttons=${locationActions} direction="column" />` 
           : null}
-        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`<${RouteCardList} map=${MAP} routes=${drawerMode === 'routes-public' ? publicRouteCards : routes} selectedRouteId=${selectedRouteId} onRouteSelect=${selectRoute} language=${draftSettings.language} />` : null}
+        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`
+          <${RouteCardList}
+            map=${MAP}
+            routes=${drawerMode === 'routes-public' ? publicRouteCards : routes}
+            selectedRouteId=${selectedRouteId}
+            onRouteSelect=${selectRoute}
+            onPublicRouteSelect=${() => trackEvent('public_route_selected')}
+            onFiltersUsed=${(filterType) => trackEvent('route_filters_used', { filter_type: filterType })}
+            onFiltersReset=${() => trackEvent('route_filters_reset')}
+            language=${draftSettings.language}
+          />
+        ` : null}
         ${drawerMode === 'routes-history' ? html`<${RouteHistoryList} history=${routeHistory} onSelect=${selectHistoricalSearch} language=${draftSettings.language} />` : null}
       </${Drawer}>
     </main>
