@@ -39,7 +39,7 @@ const isWithinMaximum = (value, maximum) => (
   (Number.isFinite(Number(value)) && Number(value) <= Number(maximum))
 )
 
-const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, onPublicRouteSelect, onFiltersUsed, onFiltersReset, language = 'English' }) => {
+const RouteCardList = ({ map, routes, selectedRouteId, routeSearchError = false, onRouteSelect, onPublicRouteSelect, onFiltersUsed, onFiltersReset, language = 'English' }) => {
   const [selectedModes, setSelectedModes] = useState(ALL_ROUTE_MODES)
   const [selectedPublicRouteNames, setSelectedPublicRouteNames] = useState(() => new Set())
   const [maximums, setMaximums] = useState({
@@ -202,7 +202,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, onPublicRo
           </details>
         ` : null}
         <fieldset class="flex flex-col gap-3 w-full ${filteredRoutes.length > 0 ? 'justify-start' : 'justify-center'} items-center h-full">
-        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.public ? selectedPublicRouteNames.has(route.name) : route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p class="text-(--color-red-700) font-bold text-xl text-center">${routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
+        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.public ? selectedPublicRouteNames.has(route.name) : route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p role=${routeSearchError ? 'alert' : null} class="text-(--color-red-700) font-bold text-xl text-center">${routeSearchError ? getTranslation(language, 'routeSearchFailed') : routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
         </fieldset>
       </form>
     </section>
