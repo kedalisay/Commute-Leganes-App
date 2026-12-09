@@ -17,7 +17,7 @@ const PrivacyPolicy = ({ viewMode, setToSettingsView }) => html`
       <p class="text-sm sm:text-base xl:text-sm">We do not use a backend database to store personal user accounts, names, or location histories. Preferences such as your chosen language (English, Hiligaynon, or Tagalog) and display theme (Light or Dark mode) are saved locally on your own device's browser storage.</p>
 
       <h3 class="mt-4 mb-2 text-base sm:text-lg xl:text-base font-bold font-display">2. Web Analytics & Interaction Tracking</h3>
-      <p class="text-sm sm:text-base xl:text-sm">To understand app usage and improve navigation workflows, we use privacy-friendly web analytics to track anonymous interaction events such as page views, button clicks, and origin/destination search patterns. This data is aggregated and cannot be used to identify you personally.</p>
+      <p class="text-sm sm:text-base xl:text-sm">To understand app usage and improve navigation workflows, we use privacy-friendly web analytics to track anonymous interaction events such as page views, route search outcomes, and location selection methods. These interaction events do not include location names, search text, or coordinates. This data is aggregated and cannot be used to identify you personally.</p>
 
       <h3 class="mt-4 text-base sm:text-lg xl:text-base font-bold font-display">3. Feedback Submissions</h3>
       <p class="text-sm sm:text-base xl:text-sm">If you choose to submit a route correction or bug report via our feedback feature, we only receive the message details you explicitly provide so we can review and update our transit data.</p>
