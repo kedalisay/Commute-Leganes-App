@@ -4,7 +4,7 @@ import { join, resolve } from 'path'
 
 const repositoryRoot = resolve('.')
 const distDirectory = join(repositoryRoot, 'dist')
-const umamiScript = '<script defer src="https://cloud.umami.is/script.js" data-website-id="e6d0a548-9b2f-489a-b0ef-146ead759c13"></script>'
+const umamiScript = '<script defer src="https://cloud.umami.is/script.js" data-website-id="e6d0a548-9b2f-489a-b0ef-146ead759c13" data-performance="true" data-errors="true"></script>'
 
 esbuild.build({
   entryPoints: [join(repositoryRoot, 'src/js/main.js')],
