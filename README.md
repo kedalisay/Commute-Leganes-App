@@ -10,6 +10,8 @@ Built with:
 ![Preact](https://img.shields.io/badge/Preact-%23673AB8?logo=preact)
 ![MapLibre](https://img.shields.io/badge/MapLibre-%23396CB2?logo=maplibre)
 
+![](dist/assets/images/screenshots/mobile_commute_leganes_route_finding.png)
+
 ## Why This Exists
 
 There is no online information on all the existing commute routes within Leganes. This web app intends to show them through a map interface.
