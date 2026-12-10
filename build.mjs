@@ -23,6 +23,14 @@ esbuild.build({
       join(repositoryRoot, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'),
       join(repositoryRoot, 'src/js/maplibre-gl-worker.mjs')
   );
+  copyFileSync(
+    join(repositoryRoot, 'src/js/maplibre-gl-worker.mjs'),
+    join(distDirectory, 'maplibre-gl-worker.mjs'),
+  )
+  copyFileSync(
+    join(repositoryRoot, 'src/js/service-worker.js'),
+    join(distDirectory, 'service-worker.js'),
+  )
   const indexHtml = readFileSync(join(repositoryRoot, 'index.html'), 'utf8')
   if (!indexHtml.includes('</head>')) {
     throw new Error('Unable to inject analytics script: index.html is missing </head>')
