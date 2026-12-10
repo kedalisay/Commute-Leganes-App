@@ -22,9 +22,9 @@ if (typeof trustedTypes === "undefined")
   window.trustedTypes = { createPolicy: (n, rules) => rules };
 
 const scriptAllowList = [
-  '/dist/route-worker.js',
-  '/dist/service-worker.js',
-  '/dist/maplibre-gl-worker.mjs',
+  'route-worker.js',
+  'service-worker.js',
+  'maplibre-gl-worker.mjs',
 ];
 
 window.policy = trustedTypes.createPolicy("script-url-policy", {
@@ -39,7 +39,7 @@ window.policy = trustedTypes.createPolicy("script-url-policy", {
 const waitForServiceWorkerControl = async () => {
   try {
     await navigator.serviceWorker.register(
-      window.policy.createScriptURL('/dist/service-worker.js'),
+      window.policy.createScriptURL('service-worker.js'),
     )
     const isReady = await Promise.race([
       navigator.serviceWorker.ready.then(() => true),

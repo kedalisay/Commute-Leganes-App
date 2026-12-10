@@ -22,7 +22,7 @@ import { addMapIcons, addMarkerToMap, removeMarkerFromMap, cancelMapLocationSele
 import { addRouteHistoryEntry, loadRouteHistory, saveRouteHistory } from './utils/RouteHistory.js'
 import { getLanguageCode, getTranslation } from './i18n.js';
 
-setWorkerUrl(String(window.policy.createScriptURL('/dist/maplibre-gl-worker.mjs')))
+setWorkerUrl(String(window.policy.createScriptURL('maplibre-gl-worker.mjs')))
 
 const trackEvent = (eventName, eventData) => {
   if (eventData) {
@@ -809,7 +809,7 @@ const App = () => {
   useEffect(() => {
     let worker
     try {
-      worker = new Worker(window.policy.createScriptURL('/dist/route-worker.js'), { type: 'module' })
+      worker = new Worker(window.policy.createScriptURL('route-worker.js'), { type: 'module' })
     } catch (error) {
       routeWorkerRef.current = null
       console.error('Unable to start route worker:', error)
