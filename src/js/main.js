@@ -4,6 +4,20 @@ import { render } from 'preact'
 
 import html from './html.js'
 
+window.pwaInstallPrompt = null
+window.pwaAppInstalled = false
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  window.pwaInstallPrompt = event
+  window.dispatchEvent(new Event('pwa-install-available'))
+})
+
+window.addEventListener('appinstalled', () => {
+  window.pwaInstallPrompt = null
+  window.pwaAppInstalled = true
+  window.dispatchEvent(new Event('pwa-installed'))
+})
+
 if (typeof trustedTypes === "undefined")
   window.trustedTypes = { createPolicy: (n, rules) => rules };
 

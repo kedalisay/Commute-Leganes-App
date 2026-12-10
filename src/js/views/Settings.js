@@ -54,10 +54,14 @@ const Settings = ({
   openDrawer,
   language,
   theme,
+  isInstallAvailable,
+  isAppInstalled,
+  onInstallClick,
   onLanguageChange,
   onThemeChange,
 }) => {
   const t = (key) => getTranslation(language, key)
+  const [showInstallInstructions, setShowInstallInstructions] = useState(false)
   const handleLanguageChange = (e) => {
     onLanguageChange(e.currentTarget.value)
     if (!isDrawerOpen) {
@@ -70,6 +74,15 @@ const Settings = ({
     if (!isDrawerOpen) {
       openDrawer()
     }
+  }
+
+  const handleInstallClick = () => {
+    if (isInstallAvailable) {
+      setShowInstallInstructions(false)
+      onInstallClick()
+      return
+    }
+    setShowInstallInstructions((isVisible) => !isVisible)
   }
 
   const [viewMode, setViewMode] = useState('settings')
@@ -113,6 +126,16 @@ const Settings = ({
           </label>
         </fieldset>
       </form>
+      ${isAppInstalled ? null : html`
+        <section class="mb-4">
+          <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('app')}</h3>
+          <${NavButton} label=${t('installApp')} onClick=${handleInstallClick} variant="secondary" />
+          ${showInstallInstructions
+            ? html`<p role="status" class="mb-2 rounded-xl bg-(--bg-surface) p-3 text-sm text-(--text-secondary)">${t('installInstructions')}</p>`
+            : null
+          }
+        </section>
+      `}
       <section class="mb-2">
         <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('information')}</h3>
         <${NavButton} label=${t('about')} onClick=${setToAboutView} variant="secondary" />

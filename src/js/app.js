@@ -32,6 +32,13 @@ const trackEvent = (eventName, eventData) => {
   window.umami?.track?.(eventName)
 }
 
+const INSTALL_PROMPT_SEEN_STORAGE_KEY = 'pwa-install-prompt-seen'
+const isRunningAsInstalledApp = () => (
+  window.pwaAppInstalled ||
+  window.matchMedia?.('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true
+)
+
 const readStoredSetting = (key, fallback) => {
   try {
     return localStorage.getItem(key) || fallback
@@ -309,6 +316,47 @@ const App = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [mapInitializationError, setMapInitializationError] = useState(false)
   const [mapRuntimeError, setMapRuntimeError] = useState(false)
+  const [installPromptEvent, setInstallPromptEvent] = useState(null)
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false)
+  const [isAppInstalled, setIsAppInstalled] = useState(isRunningAsInstalledApp)
+  const hasHandledInstallPromptRef = useRef(false)
+
+  useEffect(() => {
+    const handleInstallPromptAvailable = () => {
+      const promptEvent = window.pwaInstallPrompt
+      if (!promptEvent) return
+
+      setInstallPromptEvent(promptEvent)
+      if (isRunningAsInstalledApp()) return
+
+      if (hasHandledInstallPromptRef.current) return
+      hasHandledInstallPromptRef.current = true
+
+      try {
+        if (localStorage.getItem(INSTALL_PROMPT_SEEN_STORAGE_KEY)) return
+        localStorage.setItem(INSTALL_PROMPT_SEEN_STORAGE_KEY, 'true')
+        setShowInstallPrompt(true)
+      } catch (error) {
+        console.error('Unable to remember the PWA install prompt:', error)
+        setShowInstallPrompt(true)
+      }
+    }
+
+    const handleAppInstalled = () => {
+      setInstallPromptEvent(null)
+      setShowInstallPrompt(false)
+      setIsAppInstalled(true)
+    }
+
+    window.addEventListener('pwa-install-available', handleInstallPromptAvailable)
+    window.addEventListener('pwa-installed', handleAppInstalled)
+    if (window.pwaInstallPrompt) handleInstallPromptAvailable()
+
+    return () => {
+      window.removeEventListener('pwa-install-available', handleInstallPromptAvailable)
+      window.removeEventListener('pwa-installed', handleAppInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -327,6 +375,23 @@ const App = () => {
       isMounted = false
     }
   }, [])
+
+  const installApp = async () => {
+    const promptEvent = installPromptEvent
+    if (!promptEvent) return
+
+    try {
+      await promptEvent.prompt()
+      const { outcome } = await promptEvent.userChoice
+      if (outcome === 'accepted') setIsAppInstalled(true)
+    } catch (error) {
+      console.error('Unable to prompt PWA installation:', error)
+    } finally {
+      window.pwaInstallPrompt = null
+      setInstallPromptEvent(null)
+      setShowInstallPrompt(false)
+    }
+  }
 
   useEffect(() => {
     const handleMapError = (event) => {
@@ -1083,6 +1148,23 @@ const App = () => {
         onRoutesClick=${drawerMode === 'routes-public' ? hidePublicRoutes : showPublicRoutes}
         onHistoryClick=${drawerMode === 'routes-history' ? hideRouteHistory : showRouteHistory}
       />
+      ${showInstallPrompt && drawerMode === 'default'
+        ? html`
+          <aside aria-label=${getTranslation(draftSettings.language, 'installApp')} class="fixed bottom-4 left-4 right-4 z-20 rounded-2xl border border-(--border-default) bg-(--bg-surface) p-4 text-(--text-primary) shadow-xl xl:left-auto xl:right-[21%] xl:w-80">
+            <h2 class="font-display text-lg font-bold">${getTranslation(draftSettings.language, 'installApp')}</h2>
+            <p class="mt-1 text-sm text-(--text-secondary)">${getTranslation(draftSettings.language, 'installAppDescription')}</p>
+            <div class="mt-3 flex justify-end gap-2">
+              <button type="button" class="rounded-xl border border-(--border-default) px-3 py-2 text-sm font-bold" onClick=${() => setShowInstallPrompt(false)}>
+                ${getTranslation(draftSettings.language, 'notNow')}
+              </button>
+              <button type="button" class="rounded-xl bg-(--brand-primary) px-3 py-2 text-sm font-bold text-(--text-on-brand)" onClick=${installApp}>
+                ${getTranslation(draftSettings.language, 'installNow')}
+              </button>
+            </div>
+          </aside>
+        `
+        : null
+      }
       ${drawerMode === 'default'
         ? html`
           <section class="absolute top-30 left-4 z-1 max-w-[calc(95%-64px)] rounded-lg border border-(--border-default) bg-(--bg-surface) px-3 py-1 text-xs text-(--text-primary) xl:top-4 xl:left-[unset] xl:right-[21%]">
@@ -1099,6 +1181,9 @@ const App = () => {
         openDrawer=${openDrawer}
         language=${draftSettings.language}
         theme=${draftSettings.theme}
+        isInstallAvailable=${Boolean(installPromptEvent)}
+        isAppInstalled=${isAppInstalled}
+        onInstallClick=${installApp}
         onLanguageChange=${updateLanguage}
         onThemeChange=${updateTheme}
       />
