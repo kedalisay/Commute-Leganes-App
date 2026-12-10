@@ -3,7 +3,7 @@ import html from '../html.js'
 import BackButton from '../components/BackButton.js'
 
 const TermsOfService = ({ viewMode, setToSettingsView }) => html`
-  <section aria-hidden=${viewMode !== 'terms-of-service' ? true : false} inert=${viewMode !== 'terms-of-service' ? true : false} class="z-3 absolute top-0 ${ viewMode !== 'terms-of-service' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${viewMode !== 'terms-of-service' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
+  <section inert=${viewMode !== 'terms-of-service'} class="z-3 absolute top-0 ${ viewMode !== 'terms-of-service' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${viewMode !== 'terms-of-service' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
     <${BackButton} onClick=${setToSettingsView} label="Close terms of service" />
     <div>
       <h2 class="mt-15 mb-4 text-lg sm:text-2xl xl:text-xl font-bold font-display">Terms of Service</h2>

@@ -218,7 +218,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
 
   const isRouteWidgetInert = drawerMode === 'settings' || drawerMode === 'locations-action'
 
-  return html`<section aria-hidden=${isRouteWidgetInert} inert=${isRouteWidgetInert} id="plot-route-widget" class="relative ${drawerMode !== 'settings' ? 'z-2' : ''} px-4 pt-4 bg-transparent xl:fixed xl:top-3 xl:right-0 xl:z-2 xl:w-1/5 xl:bg-(--bg-canvas)">
+  return html`<section inert=${isRouteWidgetInert} id="plot-route-widget" class="relative ${drawerMode !== 'settings' ? 'z-2' : ''} px-4 pt-4 bg-transparent xl:fixed xl:top-3 xl:right-0 xl:z-2 xl:w-1/5 xl:bg-(--bg-canvas)">
       <form id="plot-route-form"> 
         <h2 class="sr-only">${t('Choose route')}</h2>
         <fieldset class="bg-transparent relative">

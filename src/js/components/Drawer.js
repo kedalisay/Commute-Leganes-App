@@ -180,7 +180,6 @@ const Drawer = ({
         ref=${drawerRef}
         role="dialog"
         aria-modal="false"
-        aria-hidden=${!isOpen}
         inert=${!isOpen}
         aria-label=${label}
         tabIndex="-1"
