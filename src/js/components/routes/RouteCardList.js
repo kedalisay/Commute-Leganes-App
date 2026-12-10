@@ -1,6 +1,6 @@
 import html from '../../html.js'
 
-import { useEffect, useState } from 'https://esm.sh/preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import RouteCard from './RouteCard.js'
 import PublicRouteCard from '../PublicRouteCard.js'
 import { getTranslation } from '../../i18n.js'
@@ -39,7 +39,7 @@ const isWithinMaximum = (value, maximum) => (
   (Number.isFinite(Number(value)) && Number(value) <= Number(maximum))
 )
 
-const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language = 'English' }) => {
+const RouteCardList = ({ map, routes, selectedRouteId, routeSearchError = false, onRouteSelect, onPublicRouteSelect, onFiltersUsed, onFiltersReset, language = 'English' }) => {
   const [selectedModes, setSelectedModes] = useState(ALL_ROUTE_MODES)
   const [selectedPublicRouteNames, setSelectedPublicRouteNames] = useState(() => new Set())
   const [maximums, setMaximums] = useState({
@@ -48,6 +48,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
     transfers: '',
     cost: '',
   })
+  const maximumsAtFocusRef = useRef({})
 
   useEffect(() => {
     setSelectedPublicRouteNames(new Set())
@@ -92,6 +93,9 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
       if (!selection) return
 
       const { isVisible, replaceSelection } = selection
+      if (isVisible) {
+        onPublicRouteSelect?.()
+      }
       setSelectedPublicRouteNames((currentSelection) => {
         const nextSelection = replaceSelection ? new Set() : new Set(currentSelection)
         if (isVisible) {
@@ -125,7 +129,18 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
     setMaximums((currentMaximums) => ({ ...currentMaximums, [field]: value }))
   }
 
+  const startMaximumEdit = (field, event) => {
+    maximumsAtFocusRef.current[field] = event.currentTarget.value
+  }
+
+  const finishMaximumEdit = (field, event) => {
+    if (maximumsAtFocusRef.current[field] !== event.currentTarget.value) {
+      onFiltersUsed?.(`maximum_${field}`)
+    }
+  }
+
   const toggleMode = (mode) => {
+    onFiltersUsed?.('transport_mode')
     setSelectedModes((currentModes) => (
       currentModes.includes(mode)
         ? currentModes.filter((currentMode) => currentMode !== mode)
@@ -134,6 +149,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
   }
 
   const resetFilters = () => {
+    onFiltersReset?.()
     setSelectedModes(ALL_ROUTE_MODES)
     setMaximums({ time: '', distance: '', transfers: '', cost: '' })
   }
@@ -164,19 +180,19 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
               <div class="grid grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1">
                   <span>${getTranslation(language, 'maximumTime')}</span>
-                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.time} onInput=${(event) => updateMaximum('time', event.currentTarget.value)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
+                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.time} onInput=${(event) => updateMaximum('time', event.currentTarget.value)} onFocus=${(event) => startMaximumEdit('time', event)} onBlur=${(event) => finishMaximumEdit('time', event)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span>${getTranslation(language, 'maximumDistance')}</span>
-                  <input type="number" min="0" step="0.1" placeholder=${getTranslation(language, 'any')} value=${maximums.distance} onInput=${(event) => updateMaximum('distance', event.currentTarget.value)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
+                  <input type="number" min="0" step="0.1" placeholder=${getTranslation(language, 'any')} value=${maximums.distance} onInput=${(event) => updateMaximum('distance', event.currentTarget.value)} onFocus=${(event) => startMaximumEdit('distance', event)} onBlur=${(event) => finishMaximumEdit('distance', event)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span>${getTranslation(language, 'maximumTransfers')}</span>
-                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.transfers} onInput=${(event) => updateMaximum('transfers', event.currentTarget.value)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
+                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.transfers} onInput=${(event) => updateMaximum('transfers', event.currentTarget.value)} onFocus=${(event) => startMaximumEdit('transfers', event)} onBlur=${(event) => finishMaximumEdit('transfers', event)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span>${getTranslation(language, 'maximumCost')}</span>
-                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.cost} onInput=${(event) => updateMaximum('cost', event.currentTarget.value)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
+                  <input type="number" min="0" step="1" placeholder=${getTranslation(language, 'any')} value=${maximums.cost} onInput=${(event) => updateMaximum('cost', event.currentTarget.value)} onFocus=${(event) => startMaximumEdit('cost', event)} onBlur=${(event) => finishMaximumEdit('cost', event)} class="rounded border border-(--border-default) bg-(--bg-canvas) px-2 py-1" />
                 </label>
               </div>
               <button type="button" onClick=${resetFilters} class="self-start rounded-lg border border-(--border-default) px-3 py-1">
@@ -186,7 +202,7 @@ const RouteCardList = ({ map, routes, selectedRouteId, onRouteSelect, language =
           </details>
         ` : null}
         <fieldset class="flex flex-col gap-3 w-full ${filteredRoutes.length > 0 ? 'justify-start' : 'justify-center'} items-center h-full">
-        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.public ? selectedPublicRouteNames.has(route.name) : route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p class="text-(--color-red-700) font-bold text-xl text-center">${routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
+        ${filteredRoutes.length > 0 ? filteredRoutes.map((route) => html`<${route.public ? PublicRouteCard : RouteCard} route=${route} selected=${route.public ? selectedPublicRouteNames.has(route.name) : route.id === selectedRouteId} onClick=${() => handleRouteClick(route)} />`) : html`<p role=${routeSearchError ? 'alert' : null} class="text-(--color-red-700) font-bold text-xl text-center">${routeSearchError ? getTranslation(language, 'routeSearchFailed') : routes.length > 0 ? getTranslation(language, 'noRoutesMatchFilters') : 'No matching routes found. Try choosing a different point on the map.'}</p>`}
         </fieldset>
       </form>
     </section>

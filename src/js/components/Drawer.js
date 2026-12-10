@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'https://esm.sh/preact/hooks'
+import { useEffect, useRef } from 'preact/hooks'
 
 import html from '../html.js'
 
@@ -180,7 +180,6 @@ const Drawer = ({
         ref=${drawerRef}
         role="dialog"
         aria-modal="false"
-        aria-hidden=${!isOpen}
         inert=${!isOpen}
         aria-label=${label}
         tabIndex="-1"

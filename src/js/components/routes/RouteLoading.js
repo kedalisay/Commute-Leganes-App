@@ -1,7 +1,7 @@
 import html from '../../html.js'
 
 const RouteLoading = ({ title, subtitle }) => html`
-  <div class="flex h-full min-h-[215px] flex-col items-center justify-center gap-4 px-6 text-center" role="status" aria-live="polite">
+  <div class="flex h-full flex-col items-center justify-center gap-4 my-4 px-6 text-center" role="status" aria-live="polite">
     ${title ? html`<p class="font-display text-xl font-bold leading-tight text-(--text-primary)">${title}</p>` : null}
     ${subtitle ? html`<p class="text-sm text-(--text-secondary)">${subtitle}</p>` : null}
     <div class="route-loading-dots" aria-hidden="true">

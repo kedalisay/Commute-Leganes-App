@@ -29,6 +29,14 @@ copyFileSync(
   join(repositoryRoot, 'node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs'),
   join(repositoryRoot, 'src/js/maplibre-gl-worker.mjs'),
 )
+copyFileSync(
+  join(repositoryRoot, 'src/js/maplibre-gl-worker.mjs'),
+  join(distDirectory, 'maplibre-gl-worker.mjs'),
+)
+copyFileSync(
+  join(repositoryRoot, 'src/js/service-worker.js'),
+  join(distDirectory, 'service-worker.js'),
+)
 copyFileSync(join(repositoryRoot, 'index.html'), join(distDirectory, 'index.html'))
 
 await Promise.all([appContext.rebuild(), workerContext.rebuild()])

@@ -4,7 +4,7 @@ import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../
 import { getTranslation } from '../../i18n.js'
 import { getClosestVertex } from '../../utils/Route.js'
 
-const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, pendingMapSelection, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
+const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, setDrawerToLocations, setDrawerToLocationActions, stopMarkerCentering, pendingMapSelection, fromMarker, setFromMarker, toMarker, setToMarker, isDrawerOpen, openDrawer, closeDrawer, allLocations, onLocationSelected, onLocationsSwapped, setLocations, fromLocation, setFromLocation, setIsFromLocationFocused, toLocation, setToLocation, setIsToLocationFocused }) => {
   const t = (key) => getTranslation(language, key)
   const locationHasMatchingName = (location, value) => location.toLocaleLowerCase().includes(value.toLocaleLowerCase())
   const getLocationName = (location) => typeof location === 'object' && location !== null ? location.name || '' : location || ''
@@ -33,10 +33,12 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
       setFromLocation(location)
       if (fromMarker) removeMarkerFromMap(fromMarker)
       setFromMarker(addMarkerToMap(map, coords, true))
+      onLocationSelected?.('origin', 'coordinates')
     } else {
       setToLocation(location)
       if (toMarker) removeMarkerFromMap(toMarker)
       setToMarker(addMarkerToMap(map, coords, false))
+      onLocationSelected?.('destination', 'coordinates')
     }
 
     map.flyTo({ center: coords })
@@ -167,6 +169,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
     const tempLocation = fromLocation;
     setFromLocation(toLocation);
     setToLocation(tempLocation);
+    onLocationsSwapped?.()
 
     if (!fromLocation || !toLocation || !fromMarker || !toMarker) return;
 
@@ -215,7 +218,7 @@ const RouteWidget = ({ map, edges, drawerMode, language, setDrawerToDefault, set
 
   const isRouteWidgetInert = drawerMode === 'settings' || drawerMode === 'locations-action'
 
-  return html`<section aria-hidden=${isRouteWidgetInert} inert=${isRouteWidgetInert} id="plot-route-widget" class="relative ${drawerMode !== 'settings' ? 'z-2' : ''} px-4 pt-4 bg-transparent xl:fixed xl:top-3 xl:right-0 xl:z-2 xl:w-1/5 xl:bg-(--bg-canvas)">
+  return html`<section inert=${isRouteWidgetInert} id="plot-route-widget" class="relative ${drawerMode !== 'settings' ? 'z-2' : ''} px-4 pt-4 bg-transparent xl:fixed xl:top-3 xl:right-0 xl:z-2 xl:w-1/5 xl:bg-(--bg-canvas)">
       <form id="plot-route-form"> 
         <h2 class="sr-only">${t('Choose route')}</h2>
         <fieldset class="bg-transparent relative">

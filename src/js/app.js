@@ -1,7 +1,7 @@
-import { Map, getVersion, setWorkerUrl } from 'maplibre-gl';
+import { Map, setWorkerUrl } from 'maplibre-gl';
 import PathFinder  from "geojson-path-finder";
 
-import { useEffect, useState, useRef } from 'https://esm.sh/preact/hooks'
+import { useEffect, useState, useRef } from 'preact/hooks'
 
 import leganes_road_network_geojson from '../../dist/data/leganes_road_network.json'
 
@@ -22,9 +22,34 @@ import { addMapIcons, addMarkerToMap, removeMarkerFromMap, cancelMapLocationSele
 import { addRouteHistoryEntry, loadRouteHistory, saveRouteHistory } from './utils/RouteHistory.js'
 import { getLanguageCode, getTranslation } from './i18n.js';
 
-setWorkerUrl(new URL(`/src/js/maplibre-gl-worker.mjs?v=${getVersion()}`, import.meta.url).toString());
+setWorkerUrl(String(window.policy.createScriptURL('/dist/maplibre-gl-worker.mjs')))
 
-const INITIAL_THEME = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+const trackEvent = (eventName, eventData) => {
+  if (eventData) {
+    window.umami?.track?.(eventName, eventData)
+    return
+  }
+  window.umami?.track?.(eventName)
+}
+
+const INSTALL_PROMPT_SEEN_STORAGE_KEY = 'pwa-install-prompt-seen'
+const isRunningAsInstalledApp = () => (
+  window.pwaAppInstalled ||
+  window.matchMedia?.('(display-mode: standalone)').matches ||
+  window.navigator.standalone === true
+)
+
+const readStoredSetting = (key, fallback) => {
+  try {
+    return localStorage.getItem(key) || fallback
+  } catch (error) {
+    console.error(`Unable to read saved ${key} setting:`, error)
+    return fallback
+  }
+}
+
+const INITIAL_LANGUAGE = readStoredSetting('language', 'English')
+const INITIAL_THEME = readStoredSetting('theme', 'light') === 'dark' ? 'dark' : 'light'
 let CURRENT_MAP_THEME = INITIAL_THEME
 
 const MAP = new Map({
@@ -154,14 +179,39 @@ const hydrateAppMapLayers = (map) => {
   }
 }
 
+const fetchJson = async (url) => {
+  const response = await fetch(url)
+  if (!response.ok) {
+    throw new Error(`Unable to load ${url}: ${response.status} ${response.statusText}`)
+  }
+  return response.json()
+}
+
 const MAP_DATA_READY = new Promise((resolve, reject) => {
+  let isSettled = false
+  const settle = (callback, value) => {
+    if (isSettled) return
+    isSettled = true
+    MAP.off('error', handleMapError)
+    callback(value)
+  }
+  const handleMapError = (event) => {
+    if (MAP.isStyleLoaded()) return
+    const error = event.error instanceof Error
+      ? event.error
+      : new Error('The map style failed to load.')
+    console.error('Unable to initialize the map:', error)
+    settle(reject, error)
+  }
+
+  MAP.on('error', handleMapError)
   MAP.on('load', async () => {
     try {
-      const publicRoutesData = await (await fetch('data/leganes_public_routes.json')).json()
+      const publicRoutesData = await fetchJson('data/leganes_public_routes.json')
       PUBLIC_ROUTES.geojson = publicRoutesData
       PUBLIC_ROUTES.features = publicRoutesData.features.sort((a, b) => a.properties['route-name'].localeCompare(b.properties['route-name'])).filter((feature) => feature.properties['public'] === true)
 
-      const barangaysData = await (await fetch('data/bgysubmuns-municity-603026000.0.01.json')).json()
+      const barangaysData = await fetchJson('data/bgysubmuns-municity-603026000.0.01.json')
       STATIC_BARANGAYS.features = barangaysData.features.map((feature) => {
         const barangayName = feature.properties.adm4_en
         const barangayGeometry = feature.geometry
@@ -176,7 +226,7 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
         }
       })
 
-      const terminalsData = await (await fetch('data/leganes_terminals.json')).json()
+      const terminalsData = await fetchJson('data/leganes_terminals.json')
       STATIC_TERMINALS.geojson = terminalsData
       STATIC_TERMINALS.features = terminalsData.features.map((feature) => {
         const terminalName = feature.properties['terminal-name']
@@ -188,7 +238,7 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
         }
       })
 
-      const locationsData = await (await fetch('data/leganes_locations.json')).json()
+      const locationsData = await fetchJson('data/leganes_locations.json')
       STATIC_LOCATIONS.features = locationsData.features.map((feature) => {
         const locationName = feature.properties['location-name']
         const locationCoordinates = feature.geometry.coordinates
@@ -202,18 +252,19 @@ const MAP_DATA_READY = new Promise((resolve, reject) => {
       })
 
       hydrateAppMapLayers(MAP)
-      MAP.once('idle', resolve)
+      MAP.once('idle', () => settle(resolve))
     } catch (error) {
       console.error('Unable to load map data:', error)
-      reject(error)
+      settle(reject, error)
     }
   })
 })
 
 const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHistoryClick, foregroundFill = 'var(--text-primary)' }) => {
   const t = (key) => getTranslation(language, key)
+  const isInert = drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action'
   return html`
-    <section aria-hidden=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} inert=${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? true : false} id="app-buttons" class="absolute top-30 z-1 right-4 flex flex-col gap-3 w-[35px] bg-transparent xl:top-35 xl:right-3 xl:w-auto xl:flex-row xl:gap-2">
+    <section inert=${isInert} id="app-buttons" class="absolute top-30 z-1 right-4 flex flex-col gap-3 w-[35px] bg-transparent xl:top-35 xl:right-3 xl:w-auto xl:flex-row xl:gap-2">
       <h2 class="sr-only">App Buttons</h2>
       <button aria-label=${t('openSettings')} onClick=${onSettingsClick} class="${drawerMode === 'settings' || drawerMode === 'locations' || drawerMode === 'locations-action' ? 'bg-(--bg-subtle)' : 'bg-(--bg-surface)'} border border-(--border-default) p-2 w-full max-w-[35px] max-h-[35px] rounded-full transition-all">
         <svg width="22" xmlns="http://www.w3.org/2000/svg" height="22" id="screenshot-53f07293-9876-8096-8008-ad032f479751" viewBox="-1564.2 -1177.5 30 32" style="-webkit-print-color-adjust::exact" xmlns:xlink="http://www.w3.org/1999/xlink" fill="none" version="1.1">
@@ -264,6 +315,49 @@ const AppButtons = ({ drawerMode, language, onSettingsClick, onRoutesClick, onHi
 const App = () => {
   const publicRoutesVisibleRef = useRef(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [mapInitializationError, setMapInitializationError] = useState(false)
+  const [mapRuntimeError, setMapRuntimeError] = useState(false)
+  const [installPromptEvent, setInstallPromptEvent] = useState(null)
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false)
+  const [isAppInstalled, setIsAppInstalled] = useState(isRunningAsInstalledApp)
+  const hasHandledInstallPromptRef = useRef(false)
+
+  useEffect(() => {
+    const handleInstallPromptAvailable = () => {
+      const promptEvent = window.pwaInstallPrompt
+      if (!promptEvent) return
+
+      setInstallPromptEvent(promptEvent)
+      if (isRunningAsInstalledApp()) return
+
+      if (hasHandledInstallPromptRef.current) return
+      hasHandledInstallPromptRef.current = true
+
+      try {
+        if (localStorage.getItem(INSTALL_PROMPT_SEEN_STORAGE_KEY)) return
+        localStorage.setItem(INSTALL_PROMPT_SEEN_STORAGE_KEY, 'true')
+        setShowInstallPrompt(true)
+      } catch (error) {
+        console.error('Unable to remember the PWA install prompt:', error)
+        setShowInstallPrompt(true)
+      }
+    }
+
+    const handleAppInstalled = () => {
+      setInstallPromptEvent(null)
+      setShowInstallPrompt(false)
+      setIsAppInstalled(true)
+    }
+
+    window.addEventListener('pwa-install-available', handleInstallPromptAvailable)
+    window.addEventListener('pwa-installed', handleAppInstalled)
+    if (window.pwaInstallPrompt) handleInstallPromptAvailable()
+
+    return () => {
+      window.removeEventListener('pwa-install-available', handleInstallPromptAvailable)
+      window.removeEventListener('pwa-installed', handleAppInstalled)
+    }
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -274,6 +368,7 @@ const App = () => {
     }).catch((error) => {
       if (isMounted) {
         console.error('Map initialization failed:', error)
+        setMapInitializationError(true)
       }
     })
 
@@ -281,6 +376,42 @@ const App = () => {
       isMounted = false
     }
   }, [])
+
+  const installApp = async () => {
+    const promptEvent = installPromptEvent
+    if (!promptEvent) return
+
+    try {
+      await promptEvent.prompt()
+      const { outcome } = await promptEvent.userChoice
+      if (outcome === 'accepted') setIsAppInstalled(true)
+    } catch (error) {
+      console.error('Unable to prompt PWA installation:', error)
+    } finally {
+      window.pwaInstallPrompt = null
+      setInstallPromptEvent(null)
+      setShowInstallPrompt(false)
+    }
+  }
+
+  useEffect(() => {
+    const handleMapError = (event) => {
+      const error = event.error instanceof Error
+        ? event.error
+        : new Error('Map operation failed.')
+      console.error('Map error:', error)
+      if (MAP.isStyleLoaded()) return
+
+      if (isLoading) {
+        setMapInitializationError(true)
+      } else {
+        setMapRuntimeError(true)
+      }
+    }
+
+    MAP.on('error', handleMapError)
+    return () => MAP.off('error', handleMapError)
+  }, [isLoading])
 
   // Marker state management
   const [fromMarker, setFromMarker] = useState(null)
@@ -352,6 +483,7 @@ const App = () => {
     const coords = {
       'coords':MAP.getCenter().toArray()
     }
+    const isFromSelection = selection?.isFromLocation ?? isFromLocationFocused
 
     if (selection?.previousMarker) {
       removeMarkerFromMap(selection.previousMarker)
@@ -372,6 +504,11 @@ const App = () => {
     } else {
       setToLocationHandler(coords)
     }
+
+    trackEvent('location_selected', {
+      location_role: isFromSelection ? 'origin' : 'destination',
+      selection_method: 'map',
+    })
 
     setDrawerToDefault()
     closeDrawer()
@@ -410,8 +547,8 @@ const App = () => {
 
   // Settings state management
   const [savedSettings, setSavedSettings] = useState(() => ({
-    language: localStorage.getItem('language') || 'English',
-    theme: localStorage.getItem('theme') || 'light',
+    language: INITIAL_LANGUAGE,
+    theme: INITIAL_THEME,
   }))
   const [draftSettings, setDraftSettings] = useState(savedSettings)
 
@@ -424,9 +561,35 @@ const App = () => {
   }
 
   const saveSettings = () => {
+    try {
+      localStorage.setItem('language', draftSettings.language)
+      localStorage.setItem('theme', draftSettings.theme)
+    } catch (error) {
+      console.error('Unable to save settings:', error)
+      try {
+        localStorage.setItem('language', savedSettings.language)
+        localStorage.setItem('theme', savedSettings.theme)
+      } catch (restoreError) {
+        console.error('Unable to restore saved settings:', restoreError)
+      }
+      setDraftSettings(savedSettings)
+      alert(getTranslation(draftSettings.language, 'settingsSaveFailed'))
+      return
+    }
+
+    if (draftSettings.language !== savedSettings.language) {
+      trackEvent('settings_changed', {
+        setting: 'language',
+        value: draftSettings.language,
+      })
+    }
+    if (draftSettings.theme !== savedSettings.theme) {
+      trackEvent('settings_changed', {
+        setting: 'theme',
+        value: draftSettings.theme,
+      })
+    }
     setSavedSettings(draftSettings)
-    localStorage.setItem('language', draftSettings.language)
-    localStorage.setItem('theme', draftSettings.theme)
     closeDrawer()
   }
 
@@ -468,6 +631,7 @@ const App = () => {
   const [routeHistory, setRouteHistory] = useState(loadRouteHistory)
   const [selectedRouteId, setSelectedRouteId] = useState(null)
   const [isFindingRoutes, setIsFindingRoutes] = useState(false)
+  const [routeSearchError, setRouteSearchError] = useState(false)
   const [routeSearchRevision, setRouteSearchRevision] = useState(0)
   const routesRef = useRef([])
   const selectedRouteIdRef = useRef(null)
@@ -487,8 +651,24 @@ const App = () => {
     setSelectedRouteId(null)
   }
 
+  const handleRouteSearchFailure = (error) => {
+    console.error('Route search failed:', error)
+    if (activeSearchRef.current?.id === routeRequestIdRef.current) {
+      trackEvent('route_search_completed', { outcome: 'error' })
+    }
+    activeSearchRef.current = null
+    setRouteSearchError(true)
+    setIsFindingRoutes(false)
+    clearRouteResults()
+    if (shouldShowRouteResults()) {
+      setDrawerToRoutes()
+      openDrawer()
+    }
+  }
+
   const selectRoute = (routeId) => {
     if (!routeId) return
+    trackEvent('route_selected')
 
     routes.forEach((route) => {
       if (!route.layerIds) return
@@ -534,6 +714,7 @@ const App = () => {
   }
 
   const showPublicRoutes = () => {
+    trackEvent('public_routes_opened')
     const routeData = []
 
     PUBLIC_ROUTES.features.forEach((feature) => {
@@ -577,6 +758,7 @@ const App = () => {
   }
 
   const showRouteHistory = () => {
+    trackEvent('route_history_opened')
     setPublicRoutesVisibility(false)
     setDrawerToRouteHistory()
     openDrawer()
@@ -605,9 +787,11 @@ const App = () => {
       !toCoords.every(Number.isFinite)
     ) {
       console.error('Unable to restore route search history entry:', entry.id)
+      alert('This saved route has invalid locations and could not be restored.')
       return
     }
 
+    trackEvent('route_history_item_selected')
     removeMarkerFromMap(fromMarker)
     removeMarkerFromMap(toMarker)
     setFromMarker(addMarkerToMap(MAP, fromCoords, true))
@@ -623,26 +807,41 @@ const App = () => {
   }
 
   useEffect(() => {
-    const worker = new Worker('/dist/route-worker.js', { type: 'module' })
+    let worker
+    try {
+      worker = new Worker(window.policy.createScriptURL('/dist/route-worker.js'), { type: 'module' })
+    } catch (error) {
+      routeWorkerRef.current = null
+      console.error('Unable to start route worker:', error)
+      return
+    }
     routeWorkerRef.current = worker
 
     worker.onmessage = (event) => {
-      const { id, routes: routeResults, error } = event.data
-      if (id !== routeRequestIdRef.current) return
-
-      setIsFindingRoutes(false)
-
-      if (error) {
-        console.error('Unable to build route chain:', error)
-        clearRouteResults()
-        if (shouldShowRouteResults()) {
-          setDrawerToRoutes()
-          openDrawer()
-        }
+      const response = event.data
+      if (!response || !Number.isInteger(response.id)) {
+        handleRouteSearchFailure(new Error('Route worker returned an invalid response.'))
+        return
+      }
+      if (response.id !== routeRequestIdRef.current) return
+      if (response.error) {
+        handleRouteSearchFailure(new Error(response.error))
+        return
+      }
+      if (!Array.isArray(response.routes)) {
+        handleRouteSearchFailure(new Error('Route worker returned no route list.'))
         return
       }
 
+      const routeResults = response.routes
       if (routeResults.length === 0) {
+        trackEvent('route_search_completed', {
+          outcome: 'no_results',
+          route_count: 0,
+        })
+        activeSearchRef.current = null
+        setRouteSearchError(false)
+        setIsFindingRoutes(false)
         clearRouteResults()
         if (shouldShowRouteResults()) {
           setDrawerToRoutes()
@@ -652,46 +851,70 @@ const App = () => {
       }
 
       const activeSearch = activeSearchRef.current
-      if (activeSearch?.id === id) {
-        const historyEntry = {
-          id: `${Date.now()}-${id}`,
-          fromLocation: activeSearch.fromLocation,
-          toLocation: activeSearch.toLocation,
-          createdAt: new Date().toISOString(),
+      try {
+        const nextRoutes = routeResults.map((route) => {
+          const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
+          return { ...route, ...mapLayerState }
+        })
+        const firstRoute = nextRoutes[0]
+
+        nextRoutes.forEach((route) => {
+          setRouteLayerVisibility(MAP, route.layerIds, route.id === firstRoute.id)
+        })
+
+        if (activeSearch?.id === response.id) {
+          trackEvent('route_search_completed', {
+            outcome: 'found',
+            route_count: routeResults.length,
+          })
+          const historyEntry = {
+            id: `${Date.now()}-${response.id}`,
+            fromLocation: activeSearch.fromLocation,
+            toLocation: activeSearch.toLocation,
+            createdAt: new Date().toISOString(),
+          }
+          const nextHistory = addRouteHistoryEntry(routeHistoryRef.current, historyEntry)
+          routeHistoryRef.current = nextHistory
+          setRouteHistory(nextHistory)
+          saveRouteHistory(nextHistory)
         }
-        const nextHistory = addRouteHistoryEntry(routeHistoryRef.current, historyEntry)
-        routeHistoryRef.current = nextHistory
-        setRouteHistory(nextHistory)
-        saveRouteHistory(nextHistory)
-      }
 
-      const nextRoutes = routeResults.map((route) => {
-        const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
-        return { ...route, ...mapLayerState }
-      })
-      const firstRoute = nextRoutes[0]
-
-      nextRoutes.forEach((route) => {
-        setRouteLayerVisibility(MAP, route.layerIds, route.id === firstRoute.id)
-      })
-
-      routesRef.current = nextRoutes
-      selectedRouteIdRef.current = firstRoute.id
-      setRoutes(nextRoutes)
-      setSelectedRouteId(firstRoute.id)
-      if (shouldShowRouteResults()) {
-        setDrawerToRoutes()
-        openDrawer()
+        activeSearchRef.current = null
+        setRouteSearchError(false)
+        setIsFindingRoutes(false)
+        routesRef.current = nextRoutes
+        selectedRouteIdRef.current = firstRoute.id
+        setRoutes(nextRoutes)
+        setSelectedRouteId(firstRoute.id)
+        if (shouldShowRouteResults()) {
+          setDrawerToRoutes()
+          openDrawer()
+        }
+      } catch (error) {
+        try {
+          removeRouteLayers(MAP, 'route')
+        } catch (cleanupError) {
+          console.error('Unable to remove partial route layers:', cleanupError)
+        }
+        handleRouteSearchFailure(error)
       }
     }
 
     worker.onerror = (event) => {
-      console.error('Route worker failed:', event.message)
-      setIsFindingRoutes(false)
-      clearRouteResults()
-      if (shouldShowRouteResults()) {
-        setDrawerToRoutes()
-        openDrawer()
+      routeWorkerRef.current = null
+      if (activeSearchRef.current?.id === routeRequestIdRef.current) {
+        handleRouteSearchFailure(new Error(event.message || 'Route worker failed.'))
+      } else {
+        console.error('Route worker failed:', event.message)
+      }
+    }
+
+    worker.onmessageerror = () => {
+      routeWorkerRef.current = null
+      if (activeSearchRef.current?.id === routeRequestIdRef.current) {
+        handleRouteSearchFailure(new Error('Unable to read the route worker response.'))
+      } else {
+        console.error('Unable to read route worker message.')
       }
     }
 
@@ -702,41 +925,61 @@ const App = () => {
   }, [])
 
   const findRoute = () => {
-    removeRouteLayers(MAP, 'route')
-    clearRouteResults()
-    routeResultsAvailableRef.current = false
+    const hasEndpoints = Boolean(fromMarker && toMarker && fromLocation !== '' && toLocation !== '')
+    const requestId = routeRequestIdRef.current + 1
+    routeRequestIdRef.current = requestId
     activeSearchRef.current = null
+    routeResultsAvailableRef.current = hasEndpoints
+    setRouteSearchError(false)
 
-    if (!fromMarker || !toMarker || fromLocation === '' || toLocation === '') {
+    try {
+      removeRouteLayers(MAP, 'route')
+    } catch (error) {
+      clearRouteResults()
+      if (hasEndpoints) {
+        activeSearchRef.current = {
+          id: requestId,
+          fromLocation,
+          toLocation,
+        }
+        handleRouteSearchFailure(error)
+      } else {
+        console.error('Unable to clear previous route layers:', error)
+        setIsFindingRoutes(false)
+      }
+      return
+    }
+    clearRouteResults()
+
+    if (!hasEndpoints) {
       setIsFindingRoutes(false)
       return
     }
 
-    routeResultsAvailableRef.current = true
     setIsFindingRoutes(true)
     setDrawerToRoutes()
     openDrawer()
-
-    const requestId = routeRequestIdRef.current + 1
-    routeRequestIdRef.current = requestId
-
-    if (!routeWorkerRef.current) {
-      setIsFindingRoutes(false)
-      setDrawerToRoutes()
-      openDrawer()
-      return
-    }
 
     activeSearchRef.current = {
       id: requestId,
       fromLocation,
       toLocation,
     }
-    routeWorkerRef.current.postMessage({
-      id: requestId,
-      fromLocation,
-      toLocation,
-    })
+
+    if (!routeWorkerRef.current) {
+      handleRouteSearchFailure(new Error('Route worker is unavailable.'))
+      return
+    }
+
+    try {
+      routeWorkerRef.current.postMessage({
+        id: requestId,
+        fromLocation,
+        toLocation,
+      })
+    } catch (error) {
+      handleRouteSearchFailure(error)
+    }
   }
 
   useEffect(findRoute, [fromLocation, toLocation, routeSearchRevision])
@@ -767,20 +1010,33 @@ const App = () => {
         .map((route) => ({ id: route.id, layers: route.layers }))
       const selectedRouteToRestore = selectedRouteIdRef.current
       CURRENT_MAP_THEME = theme
-      MAP.once('style.load', () => {
-        void addMapIcons(MAP)
-        hydrateAppMapLayers(MAP)
-        setPublicRoutesVisibility(publicRoutesVisibleRef.current)
-        routesToRestore.forEach((route) => {
-          const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
-          setRouteLayerVisibility(
-            MAP,
-            mapLayerState.layerIds,
-            route.id === selectedRouteToRestore,
-          )
-        })
-      })
-      MAP.setStyle(styleUrl, { diff: false })
+      const restoreMapLayers = () => {
+        try {
+          void addMapIcons(MAP)
+          hydrateAppMapLayers(MAP)
+          setPublicRoutesVisibility(publicRoutesVisibleRef.current)
+          routesToRestore.forEach((route) => {
+            const mapLayerState = addRouteLayers(MAP, route.id, route.layers)
+            setRouteLayerVisibility(
+              MAP,
+              mapLayerState.layerIds,
+              route.id === selectedRouteToRestore,
+            )
+          })
+        } catch (error) {
+          console.error('Unable to restore map layers after theme change:', error)
+          setMapRuntimeError(true)
+        }
+      }
+
+      MAP.once('style.load', restoreMapLayers)
+      try {
+        MAP.setStyle(styleUrl, { diff: false })
+      } catch (error) {
+        MAP.off('style.load', restoreMapLayers)
+        console.error('Unable to change map style:', error)
+        setMapRuntimeError(true)
+      }
     }
   }, [draftSettings.theme])
 
@@ -824,12 +1080,6 @@ const App = () => {
 
     const isSettingsOpen = drawerMode === 'settings'
     mapContainer.toggleAttribute('inert', isSettingsOpen && window.innerWidth <= 1280)
-
-    if (isSettingsOpen && window.innerWidth <= 1280) {
-      mapContainer.setAttribute('aria-hidden', 'true')
-    } else {
-      mapContainer.removeAttribute('aria-hidden')
-    }
   }, [drawerMode])
 
   // Manage input focus styles based on focus state
@@ -853,7 +1103,7 @@ const App = () => {
 
   return html`
     <main class="relative ${drawerMode === 'settings' ? 'z-1 xl:z-0' : ''}">
-      <${Loading} isLoading=${isLoading} language=${draftSettings.language} theme=${draftSettings.theme}/>
+      <${Loading} isLoading=${isLoading || mapRuntimeError} error=${mapInitializationError || mapRuntimeError} language=${draftSettings.language} theme=${draftSettings.theme}/>
       <h1 class="sr-only">Commute Leganes</h1>
       <${RouteWidget} 
         map=${MAP}
@@ -873,6 +1123,11 @@ const App = () => {
         openDrawer=${openDrawer} 
         closeDrawer=${closeDrawer}
         allLocations=${STATIC_LOCATIONS.features || []}
+        onLocationSelected=${(locationRole, selectionMethod) => trackEvent('location_selected', {
+          location_role: locationRole,
+          selection_method: selectionMethod,
+        })}
+        onLocationsSwapped=${() => trackEvent('route_swapped')}
         setLocations=${setLocations}
         fromLocation=${fromLocation}
         setFromLocation=${setFromLocationHandler}
@@ -888,10 +1143,27 @@ const App = () => {
         onRoutesClick=${drawerMode === 'routes-public' ? hidePublicRoutes : showPublicRoutes}
         onHistoryClick=${drawerMode === 'routes-history' ? hideRouteHistory : showRouteHistory}
       />
+      ${showInstallPrompt && drawerMode === 'default'
+        ? html`
+          <aside aria-label=${getTranslation(draftSettings.language, 'installApp')} class="fixed bottom-4 left-4 right-4 z-20 rounded-2xl border border-(--border-default) bg-(--bg-surface) p-4 text-(--text-primary) shadow-xl xl:left-auto xl:right-[21%] xl:w-80">
+            <h2 class="font-display text-lg font-bold">${getTranslation(draftSettings.language, 'installApp')}</h2>
+            <p class="mt-1 text-sm text-(--text-secondary)">${getTranslation(draftSettings.language, 'installAppDescription')}</p>
+            <div class="mt-3 flex justify-end gap-2">
+              <button type="button" class="rounded-xl border border-(--border-default) px-3 py-2 text-sm font-bold" onClick=${() => setShowInstallPrompt(false)}>
+                ${getTranslation(draftSettings.language, 'notNow')}
+              </button>
+              <button type="button" class="rounded-xl bg-(--brand-primary) px-3 py-2 text-sm font-bold text-(--text-on-brand)" onClick=${installApp}>
+                ${getTranslation(draftSettings.language, 'installNow')}
+              </button>
+            </div>
+          </aside>
+        `
+        : null
+      }
       ${drawerMode === 'default'
         ? html`
           <section class="absolute top-30 left-4 z-1 max-w-[calc(95%-64px)] rounded-lg border border-(--border-default) bg-(--bg-surface) px-3 py-1 text-xs text-(--text-primary) xl:top-4 xl:left-[unset] xl:right-[21%]">
-            <span class="font-bold text-(--color-blue-${ draftSettings.theme === 'dark' ? '400' : '700'})">Public Beta v0.2.0: </span>
+            <span class="font-bold text-(--color-blue-${ draftSettings.theme === 'dark' ? '400' : '700'})">Public Beta v0.2.1: </span>
             ${getTranslation(draftSettings.language, 'betaFeedback')}
           </section>
         `
@@ -904,6 +1176,9 @@ const App = () => {
         openDrawer=${openDrawer}
         language=${draftSettings.language}
         theme=${draftSettings.theme}
+        isInstallAvailable=${Boolean(installPromptEvent)}
+        isAppInstalled=${isAppInstalled}
+        onInstallClick=${installApp}
         onLanguageChange=${updateLanguage}
         onThemeChange=${updateTheme}
       />
@@ -933,6 +1208,10 @@ const App = () => {
             closeDrawer=${closeDrawer} 
             deviceLocation=${deviceLocation}
             setDeviceLocation=${setDeviceLocation}
+            onLocationSelected=${(locationRole, selectionMethod) => trackEvent('location_selected', {
+              location_role: locationRole,
+              selection_method: selectionMethod,
+            })}
             isFromLocationFocused=${isFromLocationFocused} 
             setFromLocation=${setFromLocationHandler} 
             isToLocationFocused=${isToLocationFocused} 
@@ -942,7 +1221,19 @@ const App = () => {
         ${drawerMode === 'locations-action' 
           ? html`<${ActionButtons} buttons=${locationActions} direction="column" />` 
           : null}
-        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`<${RouteCardList} map=${MAP} routes=${drawerMode === 'routes-public' ? publicRouteCards : routes} selectedRouteId=${selectedRouteId} onRouteSelect=${selectRoute} language=${draftSettings.language} />` : null}
+        ${drawerMode === 'routes' || drawerMode === 'routes-public' ? html`
+          <${RouteCardList}
+            map=${MAP}
+            routes=${drawerMode === 'routes-public' ? publicRouteCards : routes}
+            selectedRouteId=${selectedRouteId}
+            routeSearchError=${routeSearchError}
+            onRouteSelect=${selectRoute}
+            onPublicRouteSelect=${() => trackEvent('public_route_selected')}
+            onFiltersUsed=${(filterType) => trackEvent('route_filters_used', { filter_type: filterType })}
+            onFiltersReset=${() => trackEvent('route_filters_reset')}
+            language=${draftSettings.language}
+          />
+        ` : null}
         ${drawerMode === 'routes-history' ? html`<${RouteHistoryList} history=${routeHistory} onSelect=${selectHistoricalSearch} language=${draftSettings.language} />` : null}
       </${Drawer}>
     </main>

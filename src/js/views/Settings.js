@@ -1,4 +1,4 @@
-import { useState } from 'https://esm.sh/preact/hooks'
+import { useState } from 'preact/hooks'
 
 import html from '../html.js'
 
@@ -54,10 +54,14 @@ const Settings = ({
   openDrawer,
   language,
   theme,
+  isInstallAvailable,
+  isAppInstalled,
+  onInstallClick,
   onLanguageChange,
   onThemeChange,
 }) => {
   const t = (key) => getTranslation(language, key)
+  const [showInstallInstructions, setShowInstallInstructions] = useState(false)
   const handleLanguageChange = (e) => {
     onLanguageChange(e.currentTarget.value)
     if (!isDrawerOpen) {
@@ -72,6 +76,15 @@ const Settings = ({
     }
   }
 
+  const handleInstallClick = () => {
+    if (isInstallAvailable) {
+      setShowInstallInstructions(false)
+      onInstallClick()
+      return
+    }
+    setShowInstallInstructions((isVisible) => !isVisible)
+  }
+
   const [viewMode, setViewMode] = useState('settings')
   const setToAboutView = () => setViewMode('about')
   const setToSettingsView = () => setViewMode('settings')
@@ -82,7 +95,7 @@ const Settings = ({
   const setToContactUsView = () => setViewMode('contact-us')
 
   return html`
-    <section aria-hidden=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} inert=${drawerMode !== 'settings' || viewMode !== 'settings' ? true : false} id="settings" class="z-3 absolute top-0 ${drawerMode !== 'settings' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${drawerMode !== 'settings' || viewMode !== 'settings' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
+    <section inert=${drawerMode !== 'settings' || viewMode !== 'settings'} id="settings" class="z-3 absolute top-0 ${drawerMode !== 'settings' ? 'left-[100vw]' : 'left-0'} bg-(--bg-canvas) flex flex-col w-full h-full max-h-dvh overflow-y-auto p-4 transition-all duration-300 ease-in-out xl:fixed xl:right-0 xl:left-auto xl:w-1/5 xl:border-l xl:border-(--border-default) ${drawerMode !== 'settings' || viewMode !== 'settings' ? 'xl:translate-x-full' : 'xl:translate-x-0'}">
       <h2 class="mt-15 mb-4 text-xl sm:text-2xl xl:text-lg font-bold font-display ">${t('settings')}</h2>
       <${BackButton} onClick=${hideSettings} label=${t('closeSettings')} />
       <form class="mt-4">
@@ -113,6 +126,16 @@ const Settings = ({
           </label>
         </fieldset>
       </form>
+      ${isAppInstalled ? null : html`
+        <section class="mb-4">
+          <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('app')}</h3>
+          <${NavButton} label=${t('installApp')} onClick=${handleInstallClick} variant="secondary" />
+          ${showInstallInstructions
+            ? html`<p role="status" class="mb-2 rounded-xl bg-(--bg-surface) p-3 text-sm text-(--text-secondary)">${t('installInstructions')}</p>`
+            : null
+          }
+        </section>
+      `}
       <section class="mb-2">
         <h3 class="text-base sm:text-lg xl:text-base font-semibold mb-2">${t('information')}</h3>
         <${NavButton} label=${t('about')} onClick=${setToAboutView} variant="secondary" />
@@ -126,7 +149,7 @@ const Settings = ({
         <${NavButton} label=${t('contactUs')} onClick=${setToContactUsView} variant="secondary" />
       </section>
       <div class="mt-auto flex flex-col gap-1 text-center text-xs text-(--text-secondary)">
-        <small>Commute Leganes Version 0.2.0-beta</small>
+        <small>Commute Leganes Version 0.2.1-beta</small>
         <small>Copyright © 2026. All rights reserved.</small>
       </div>
     </section>

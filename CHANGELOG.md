@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## History
 
+- [[0.2.1]-beta.1](#021-beta1)
 - [[0.2.0]-beta.1](#020-beta1)
 - [[0.1.1]-beta.1](#011-beta1)
 - [[0.1.0]-beta.1](#010-beta1)
@@ -17,6 +18,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 None.
 
 ## Released
+
+### [0.2.1]-beta.1
+
+#### Added
+
+- Event and web performance analytics tracking
+- Caching for JSON and OpenFreeMap styles, enabling complete offline use
+- Interactive PWA installation via first open and Settings
+
+#### Fixed
+
+- Error handling when initializing map, service workers, and settings default
+- Error handling when fetching via AJAX
+
+#### Refactored
+
+- Imports for preact and htm to use their NodeJS equivalent
 
 ### [0.2.0]-beta.1
 

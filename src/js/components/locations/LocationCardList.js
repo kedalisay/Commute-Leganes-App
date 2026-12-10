@@ -8,7 +8,7 @@ import { getGeolocation } from '../../utils/Geolocation.js'
 import { addMarkerToMap, removeMarkerFromMap, chooseLocationOnMap } from '../../utils/MapLibreGL.js'
 import { getTranslation } from '../../i18n.js'
 
-const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarker, stopMarkerCentering, pendingMapSelection, locations, setDrawerToLocationActions, openDrawer, closeDrawer, deviceLocation, setDeviceLocation, isFromLocationFocused, setFromLocation, isToLocationFocused, setToLocation, language }) => {
+const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarker, stopMarkerCentering, pendingMapSelection, locations, setDrawerToLocationActions, openDrawer, closeDrawer, deviceLocation, setDeviceLocation, onLocationSelected, isFromLocationFocused, setFromLocation, isToLocationFocused, setToLocation, language }) => {
   const useCurrentLocation = async () => {
     const coords = await getGeolocation()
     if (!coords) {
@@ -29,12 +29,14 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
         removeMarkerFromMap(fromMarker)
       }
       setFromMarker(addMarkerToMap(map, coords, isFromLocationFocused))
+      onLocationSelected?.('origin', 'current_location')
     } else if (isToLocationFocused) {
       setToLocation({ name: `${coords[1]}, ${coords[0]}`, coords: coords })
       if (toMarker) {
         removeMarkerFromMap(toMarker)
       }
       setToMarker(addMarkerToMap(map, coords, isFromLocationFocused))
+      onLocationSelected?.('destination', 'current_location')
     }
 
     map.flyTo({
@@ -69,6 +71,7 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
       setFromLocation(location)
       if (fromMarker) removeMarkerFromMap(fromMarker)
       setFromMarker(marker)
+      onLocationSelected?.('origin', 'suggestion')
       closeDrawer()
       return
     } 
@@ -76,6 +79,7 @@ const LocationCardList = ({ map, fromMarker, setFromMarker, toMarker, setToMarke
     setToLocation(location)
     if (toMarker) removeMarkerFromMap(toMarker)
     setToMarker(marker)
+    onLocationSelected?.('destination', 'suggestion')
     closeDrawer()
   }
 
