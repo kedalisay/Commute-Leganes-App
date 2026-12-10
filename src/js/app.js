@@ -1,4 +1,4 @@
-import { Map, getVersion, setWorkerUrl } from 'maplibre-gl';
+import { Map, setWorkerUrl } from 'maplibre-gl';
 import PathFinder  from "geojson-path-finder";
 
 import { useEffect, useState, useRef } from 'preact/hooks'
@@ -22,7 +22,7 @@ import { addMapIcons, addMarkerToMap, removeMarkerFromMap, cancelMapLocationSele
 import { addRouteHistoryEntry, loadRouteHistory, saveRouteHistory } from './utils/RouteHistory.js'
 import { getLanguageCode, getTranslation } from './i18n.js';
 
-setWorkerUrl(new URL(`/src/js/maplibre-gl-worker.mjs?v=${getVersion()}`, import.meta.url).toString());
+setWorkerUrl(String(window.policy.createScriptURL('/dist/maplibre-gl-worker.mjs')))
 
 const trackEvent = (eventName, eventData) => {
   if (eventData) {
@@ -743,7 +743,7 @@ const App = () => {
   useEffect(() => {
     let worker
     try {
-      worker = new Worker('/dist/route-worker.js', { type: 'module' })
+      worker = new Worker(window.policy.createScriptURL('/dist/route-worker.js'), { type: 'module' })
     } catch (error) {
       routeWorkerRef.current = null
       console.error('Unable to start route worker:', error)
