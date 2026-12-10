@@ -24,6 +24,8 @@ None.
 #### Added
 
 - Event and web performance analytics tracking
+- Caching for JSON and OpenFreeMap styles, enabling complete offline use
+- Interactive PWA installation via first open and Settings
 
 #### Fixed
 
